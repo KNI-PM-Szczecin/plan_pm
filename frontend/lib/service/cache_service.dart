@@ -18,7 +18,11 @@ class CacheService {
   CacheService._internal();
   factory CacheService() => _cacheService;
 
-  final BackendService _backendService = BackendService();
+  BackendService _backendService = BackendService();
+
+  /// Atrapa backendu w testach — sync bez Supabase i bez sieci.
+  @visibleForTesting
+  set backendService(BackendService backend) => _backendService = backend;
 
   // Re-entrancy guards: równoległe wywołania zwracają to samo Future
   // zamiast startować kolejny sync (który by się przeplatał z bieżącym i
@@ -68,6 +72,10 @@ class CacheService {
   /// Plan aktywnego szablonu — zapytanie idzie z bieżących ustawień planu
   /// ([BackendService.fetchLectures]), które są kopią aktywnego szablonu.
   Future<void> _runLecturesSync(String? templateId) async {
+    // Szablon przełączono, zanim przyszła kolej tego syncu (szybkie a → b →
+    // c): ustawienia są już kopią innego szablonu, więc zapis pod
+    // [templateId] dałby mu cudzy plan. Ten szablon odświeży sync w tle.
+    if (templateId != planTemplatesNotifier.value.activeId) return;
     var lectures = await _backendService.fetchLectures();
     if (AppModeManager.current == AppMode.lecturer) {
       lectures = mergeLectures(lectures);

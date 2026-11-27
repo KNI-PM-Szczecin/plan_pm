@@ -335,10 +335,15 @@ Zajęcia, widżety, „Moje notatki" nic o szablonach nie wiedzą);
 odświeża aktywny, podbija `lecturesRevision`, a potem `syncOtherTemplates()`
 pobiera w tle plany pozostałych (jedno zapytanie na szablon, ~kilkadziesiąt
 KB). Sync jest powiązany z id szablonu: przełączenie w trakcie syncu czeka na
-poprzedni zamiast dostać jego Future. „Użyj" NIE czyści bazy przed
+poprzedni zamiast dostać jego Future. Sync aktywnego pobiera z bieżących
+ustawień (InputPage synchronizuje przed zapisem do szablonu), więc sync,
+którego szablon przestał być aktywny, zanim przyszła jego kolej (szybkie
+a → b → c), nic nie robi — inaczej b dostałby plan c. „Użyj" NIE czyści bazy przed
 pobraniem — pokazuje zapisaną kopię (`notifyLecturesChanged`) i dociąga
 świeżą; bez sieci zostaje kopia + snackbar. Testy: `lecture_cache_test.dart`
-(sqflite_common_ffi).
+(baza) i `cache_service_test.dart` (sync na atrapie backendu:
+`CacheService().backendService = …`); oba na sqflite_common_ffi, każdy we
+własnym katalogu bazy — pliki testów biegną równolegle.
 
 **AnimatedSwitcher na checkmarkach:** Wzorzec `ScaleTransition + FadeTransition` z `ValueKey('check')`/`ValueKey('empty')` — użyty w language_page i appearance_page.
 

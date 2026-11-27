@@ -1,6 +1,8 @@
 // Cache planów szablonów w SQLite (DatabaseService): każdy szablon ma swój
 // plan, odczyty bez szablonu dotyczą aktywnego, przełączenie pokazuje plan
 // nowego szablonu bez sieci, a stara baza (v2) przechodzi migrację.
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart';
 import 'package:plan_pm/api/models/lecture_model.dart';
@@ -42,10 +44,18 @@ void _activate(String id) {
 void main() {
   final db = DatabaseService.instance;
 
-  setUpAll(() {
+  late Directory dbDir;
+
+  setUpAll(() async {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
+    // Własny katalog bazy: pliki testów biegną równolegle, a wspólny
+    // `master_db.db` kasowały sobie nawzajem.
+    dbDir = await Directory.systemTemp.createTemp('plan_pm_lecture_cache_test');
+    await databaseFactory.setDatabasesPath(dbDir.path);
   });
+
+  tearDownAll(() => dbDir.delete(recursive: true));
 
   setUp(() async {
     await db.resetForTest();
