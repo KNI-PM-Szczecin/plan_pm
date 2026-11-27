@@ -12,20 +12,30 @@
 
 ## Screenshots
 
+Dark theme. iOS: iPhone 17 Pro simulator, Polish. Android: Pixel-class emulator, English.
+Home, classes, news, article, sidebar, settings, appearance, language, about; on Android also
+the study settings and group selection forms.
+
 ### iOS
 
 <table>
   <tr>
-    <td><img src="docs/pr-assets/liquid-glass/ios-01.png" width="220" /></td>
-    <td><img src="docs/pr-assets/liquid-glass/ios-02.png" width="220" /></td>
-    <td><img src="docs/pr-assets/liquid-glass/ios-03.png" width="220" /></td>
-    <td><img src="docs/pr-assets/liquid-glass/ios-04.png" width="220" /></td>
+    <td><img src="docs/screenshots/app/ios-01.png" width="220" /></td>
+    <td><img src="docs/screenshots/app/ios-02.png" width="220" /></td>
+    <td><img src="docs/screenshots/app/ios-03.png" width="220" /></td>
+    <td><img src="docs/screenshots/app/ios-04.png" width="220" /></td>
   </tr>
   <tr>
-    <td><img src="docs/pr-assets/liquid-glass/ios-05.png" width="220" /></td>
-    <td><img src="docs/pr-assets/liquid-glass/ios-06.png" width="220" /></td>
-    <td><img src="docs/pr-assets/liquid-glass/ios-07.png" width="220" /></td>
-    <td><img src="docs/pr-assets/liquid-glass/ios-08.png" width="220" /></td>
+    <td><img src="docs/screenshots/app/ios-05.png" width="220" /></td>
+    <td><img src="docs/screenshots/app/ios-06.png" width="220" /></td>
+    <td><img src="docs/screenshots/app/ios-07.png" width="220" /></td>
+    <td><img src="docs/screenshots/app/ios-08.png" width="220" /></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/app/ios-09.png" width="220" /></td>
+    <td></td>
+    <td></td>
+    <td></td>
   </tr>
 </table>
 
@@ -33,21 +43,21 @@
 
 <table>
   <tr>
-    <td><img src="docs/pr-assets/liquid-glass/android-01.png" width="220" /></td>
-    <td><img src="docs/pr-assets/liquid-glass/android-02.png" width="220" /></td>
-    <td><img src="docs/pr-assets/liquid-glass/android-03.png" width="220" /></td>
-    <td><img src="docs/pr-assets/liquid-glass/android-04.png" width="220" /></td>
+    <td><img src="docs/screenshots/app/android-01.png" width="220" /></td>
+    <td><img src="docs/screenshots/app/android-02.png" width="220" /></td>
+    <td><img src="docs/screenshots/app/android-03.png" width="220" /></td>
+    <td><img src="docs/screenshots/app/android-04.png" width="220" /></td>
   </tr>
   <tr>
-    <td><img src="docs/pr-assets/liquid-glass/android-05.png" width="220" /></td>
-    <td><img src="docs/pr-assets/liquid-glass/android-06.png" width="220" /></td>
-    <td><img src="docs/pr-assets/liquid-glass/android-07.png" width="220" /></td>
-    <td><img src="docs/pr-assets/liquid-glass/android-08.png" width="220" /></td>
+    <td><img src="docs/screenshots/app/android-05.png" width="220" /></td>
+    <td><img src="docs/screenshots/app/android-06.png" width="220" /></td>
+    <td><img src="docs/screenshots/app/android-07.png" width="220" /></td>
+    <td><img src="docs/screenshots/app/android-08.png" width="220" /></td>
   </tr>
   <tr>
-    <td><img src="docs/pr-assets/liquid-glass/android-09.png" width="220" /></td>
-    <td><img src="docs/pr-assets/liquid-glass/android-10.png" width="220" /></td>
-    <td></td>
+    <td><img src="docs/screenshots/app/android-09.png" width="220" /></td>
+    <td><img src="docs/screenshots/app/android-10.png" width="220" /></td>
+    <td><img src="docs/screenshots/app/android-11.png" width="220" /></td>
     <td></td>
   </tr>
 </table>
