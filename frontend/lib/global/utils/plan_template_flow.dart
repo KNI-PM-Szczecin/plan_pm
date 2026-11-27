@@ -11,6 +11,8 @@
 // prefs i pola [Student]/[Lecturer], co onboarding i Ustawienia), przełącza
 // tryb i synchronizuje OBA cache (patrz CLAUDE.md) — po tym plan zmienia się
 // wszędzie: w Zajęciach, na Stronie głównej i w widżetach.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:plan_pm/global/models/app_mode.dart';
 import 'package:plan_pm/global/models/lecturer.dart';
@@ -62,6 +64,9 @@ Future<void> finishTemplateFlow(
   if (!context.mounted) return;
   if (saved.id == planTemplatesNotifier.value.activeId) {
     await activatePlanTemplate(context, saved);
+  } else {
+    // Edytowany nieaktywny szablon: jego zapisany plan jest nieaktualny.
+    unawaited(CacheService().syncTemplate(saved));
   }
   if (!context.mounted) return;
   Navigator.of(
@@ -114,9 +119,10 @@ Future<void> writeActivePlan(PlanTemplate template) async {
   if (previousMode == AppMode.lecturer) sevenDayModeNotifier.value = false;
 }
 
-/// Ustawia [template] jako aktywny, wpisuje go do ustawień planu i
-/// przeładowuje plan. Porażka syncu nie cofa przełączenia — dane są już
-/// w prefs, pull-to-refresh dociągnie plan; user dostaje snackbar.
+/// Ustawia [template] jako aktywny, wpisuje go do ustawień planu, pokazuje
+/// jego zapisany plan i dociąga świeży. Porażka syncu nie cofa przełączenia
+/// — zostaje ostatnia kopia, pull-to-refresh dociągnie resztę; user dostaje
+/// snackbar o połączeniu.
 Future<void> activatePlanTemplate(
   BuildContext context,
   PlanTemplate template,
@@ -126,12 +132,33 @@ Future<void> activatePlanTemplate(
 
   await planTemplatesNotifier.setActive(template.id);
   await writeActivePlan(template);
+  // Plan szablonu jest już w bazie (sync w tle odświeża wszystkie szablony)
+  // — pokazujemy go od razu, potem dociągamy świeży. Bez czyszczenia przed
+  // pobraniem: bez sieci zostaje ostatnia kopia, a nie pusty plan.
+  await CacheService().notifyLecturesChanged();
   try {
-    await DatabaseService.instance.clearLectures();
     await CacheService().syncLectures();
     await CacheService().syncNews();
   } catch (error, stackTrace) {
     AppLogger.e("[TEMPLATES] sync after switching failed", error, stackTrace);
-    messenger?.showSnackBar(SnackBar(content: Text(l10n.unexpectedError)));
+    messenger?.showSnackBar(
+      SnackBar(content: Text(l10n.networkErrorDescription)),
+    );
+  }
+}
+
+/// Usuwa szablon razem z jego planem w bazie. Gdy był aktywny, przełącza na
+/// pierwszy z pozostałych ([PlanTemplatesNotifier.remove]).
+Future<void> deletePlanTemplate(
+  BuildContext context,
+  PlanTemplate template,
+) async {
+  final next = await planTemplatesNotifier.remove(template.id);
+  if (planTemplatesNotifier.value.templates.any((t) => t.id == template.id)) {
+    return; // ostatniego szablonu nie usuwamy
+  }
+  await DatabaseService.instance.clearTemplateLectures(template.id);
+  if (next != null && context.mounted) {
+    await activatePlanTemplate(context, next);
   }
 }

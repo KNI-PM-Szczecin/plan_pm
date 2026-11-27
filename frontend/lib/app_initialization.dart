@@ -34,7 +34,7 @@ Future<Widget> _buildTargetPage(SharedPreferences prefs) async {
     AppLogger.i(
       "[APP-INIT] Version changed $lastVersion → $currentVersion, clearing cache",
     );
-    await DatabaseService.instance.clearLectures();
+    await DatabaseService.instance.clearAllLectures();
     await DatabaseService.instance.clearNews();
   }
 

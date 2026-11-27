@@ -77,11 +77,8 @@ class PlanTemplatesPage extends StatelessWidget {
       confirmLabel: l10n.deleteAction,
       cancelLabel: l10n.cancelAction,
     );
-    if (!confirmed) return;
-    final next = await planTemplatesNotifier.remove(template.id);
-    if (next != null && context.mounted) {
-      await activatePlanTemplate(context, next);
-    }
+    if (!confirmed || !context.mounted) return;
+    await deletePlanTemplate(context, template);
   }
 
   @override

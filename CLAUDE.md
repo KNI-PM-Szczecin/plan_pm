@@ -327,6 +327,19 @@ z `PlanFlowTarget`: `TemplateTarget` nie pisze do ustawień, oddaje szkic do
 `popUntil` na listę. Nie zapisuj planu z ekranów przepływu z pominięciem
 celu — przerwanie przepływu szablonu ma niczego nie zmieniać.
 
+**Cache planów szablonów:** tabela `lectures` ma `template_id` (baza v3) i
+trzyma plan KAŻDEGO szablonu. `DatabaseService.fetchLectures()`/
+`clearLectures()` bez argumentu działają na aktywnym szablonie (Home,
+Zajęcia, widżety, „Moje notatki" nic o szablonach nie wiedzą);
+`clearAllLectures()` przy nowej wersji i „Wyczyść pamięć". `syncLectures()`
+odświeża aktywny, podbija `lecturesRevision`, a potem `syncOtherTemplates()`
+pobiera w tle plany pozostałych (jedno zapytanie na szablon, ~kilkadziesiąt
+KB). Sync jest powiązany z id szablonu: przełączenie w trakcie syncu czeka na
+poprzedni zamiast dostać jego Future. „Użyj" NIE czyści bazy przed
+pobraniem — pokazuje zapisaną kopię (`notifyLecturesChanged`) i dociąga
+świeżą; bez sieci zostaje kopia + snackbar. Testy: `lecture_cache_test.dart`
+(sqflite_common_ffi).
+
 **AnimatedSwitcher na checkmarkach:** Wzorzec `ScaleTransition + FadeTransition` z `ValueKey('check')`/`ValueKey('empty')` — użyty w language_page i appearance_page.
 
 **RefreshIndicator za AppBarem:** Ustaw `edgeOffset: MediaQuery.of(context).padding.top` — przy `extendBodyBehindAppBar` `padding.top` zawiera już całą wysokość paska (także duży tytuł), więc dokładanie `kToolbarHeight` przesuwa spinner za nisko.

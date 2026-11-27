@@ -1,7 +1,11 @@
 // Synchronizuje dane z backendu do lokalnego SQLite ([DatabaseService]).
 // Singleton — jedna instancja przez cały cykl życia aplikacji.
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:plan_pm/global/models/app_mode.dart';
+import 'package:plan_pm/global/models/plan_template.dart';
+import 'package:plan_pm/global/notifiers/plan_templates_notifier.dart';
 import 'package:plan_pm/global/utils/logger.dart';
 import 'package:plan_pm/service/backend_service.dart';
 import 'package:plan_pm/service/cache_utils.dart';
@@ -29,17 +33,45 @@ class CacheService {
   /// ekran główny przez `/home`, szablony zostają na liście).
   final ValueNotifier<int> lecturesRevision = ValueNotifier(0);
 
+  /// Szablon, dla którego trwa [_lecturesSync].
+  String? _lecturesSyncTemplateId;
+  Future<void>? _otherTemplatesSync;
+
+  /// Sync planu AKTYWNEGO szablonu, a po nim — w tle — planów pozostałych
+  /// szablonów, żeby przełączenie szablonu działało od razu i bez sieci.
+  ///
+  /// Równoległe wywołania dla tego samego szablonu dostają to samo Future.
+  /// Gdy w trakcie syncu przełączono szablon, nowy sync czeka na poprzedni
+  /// (nie przeplatają się zapisy) i dopiero wtedy pobiera nowy plan —
+  /// wcześniej dostałby Future starego syncu i nowy plan by nie przyszedł.
   Future<void> syncLectures() {
-    return _lecturesSync ??= _runLecturesSync()
-        .then((_) => lecturesRevision.value++)
+    final templateId = planTemplatesNotifier.value.activeId;
+    final running = _lecturesSync;
+    if (running != null && _lecturesSyncTemplateId == templateId) {
+      return running;
+    }
+    late final Future<void> sync;
+    sync = (running ?? Future<void>.value())
+        .catchError((_) {})
+        .then((_) => _runLecturesSync(templateId))
+        .then((_) {
+          lecturesRevision.value++;
+          unawaited(syncOtherTemplates());
+        })
         .whenComplete(() {
-          _lecturesSync = null;
+          if (identical(_lecturesSync, sync)) _lecturesSync = null;
         });
+    _lecturesSyncTemplateId = templateId;
+    return _lecturesSync = sync;
   }
 
-  Future<void> _runLecturesSync() async {
+  /// Plan aktywnego szablonu — zapytanie idzie z bieżących ustawień planu
+  /// ([BackendService.fetchLectures]), które są kopią aktywnego szablonu.
+  Future<void> _runLecturesSync(String? templateId) async {
     var lectures = await _backendService.fetchLectures();
-    final db = DatabaseService.instance;
+    if (AppModeManager.current == AppMode.lecturer) {
+      lectures = mergeLectures(lectures);
+    }
     if (lectures.isEmpty) {
       // Pusta odpowiedź to prawdziwe „brak zajęć" dla tych ustawień (błąd
       // sieci rzuca wyjątkiem i tu nie dochodzi). Wcześniej zostawialiśmy
@@ -48,36 +80,51 @@ class CacheService {
       AppLogger.w(
         "[CACHE-SERVICE] No lectures found for the current settings — clearing cache",
       );
-      await db.clearLectures();
-      await WidgetService.pushTodayLectures();
-      return;
     }
+    final db = DatabaseService.instance;
+    await db.replaceTemplateLectures(templateId, lectures);
+    // Plan z onboardingu, zanim powstał pierwszy szablon (template_id NULL)
+    // — po pierwszym syncu z szablonem jest już niepotrzebny.
+    if (templateId != null) await db.clearTemplateLectures(null);
+    await WidgetService.pushTodayLectures();
+  }
 
-    if (AppModeManager.current == AppMode.lecturer) {
-      lectures = mergeLectures(lectures);
-    }
+  /// Plany wszystkich NIEaktywnych szablonów, równolegle. Błąd jednego
+  /// (np. brak sieci) nie zatrzymuje pozostałych i zostawia jego poprzednią
+  /// kopię w bazie.
+  Future<void> syncOtherTemplates() {
+    return _otherTemplatesSync ??= () async {
+      final state = planTemplatesNotifier.value;
+      await Future.wait([
+        for (final template in state.templates)
+          if (template.id != state.activeId) syncTemplate(template),
+      ]);
+    }().whenComplete(() => _otherTemplatesSync = null);
+  }
 
-    await db.clearLectures();
-
-    for (var lecture in lectures) {
-      await db.addLecture(
-        name: lecture.name,
-        startTime: lecture.startTime,
-        endTime: lecture.endTime,
-        room: lecture.room,
-        building: lecture.building,
-        location: lecture.location,
-        professor: lecture.professor,
-        group: lecture.group,
-        duration: lecture.duration,
-        date: lecture.date,
-        notes: lecture.notes,
-        programName: lecture.programName,
-        year: lecture.year,
-        degreeLevel: lecture.degreeLevel,
+  /// Plan jednego szablonu z jego danych (np. po edycji nieaktywnego).
+  Future<void> syncTemplate(PlanTemplate template) async {
+    try {
+      var lectures = await _backendService.fetchLecturesFor(template);
+      if (template.role == AppMode.lecturer) {
+        lectures = mergeLectures(lectures);
+      }
+      await DatabaseService.instance.replaceTemplateLectures(
+        template.id,
+        lectures,
+      );
+    } catch (error) {
+      AppLogger.w(
+        "[CACHE-SERVICE] Template ${template.id} sync failed — keeping the cached copy",
+        error,
       );
     }
+  }
 
+  /// Plan w bazie zmienił się bez syncu (przełączony szablon pokazuje swoją
+  /// kopię) — odśwież ekrany i widżet.
+  Future<void> notifyLecturesChanged() async {
+    lecturesRevision.value++;
     await WidgetService.pushTodayLectures();
   }
 

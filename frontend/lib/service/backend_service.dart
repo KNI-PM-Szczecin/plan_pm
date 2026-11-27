@@ -70,21 +70,47 @@ class BackendService {
     if (Student.specialisation == null) {
       AppLogger.w("Specjalizacja studenta nie została ustawiona");
     }
+    return _fetchStudentLectures(
+      programType: Student.studyMode?.programType ?? "S",
+      programName: Student.specialisation ?? Student.degreeCourse ?? "",
+      year: Student.year ?? 0,
+      degreeLevel: Student.degreeLevel ?? "",
+      groups: Student.selectedGroups ?? const [],
+    );
+  }
 
-    final List<String> selectedGroups = Student.selectedGroups ?? [];
+  /// Plan szablonu [template] — z jego danych, nie z bieżących ustawień
+  /// (sync planów nieaktywnych szablonów w tle).
+  Future<List<LectureModel>> fetchLecturesFor(PlanTemplate template) {
+    final lecturer = template.lecturer;
+    if (lecturer != null) return fetchTeacherLectures(lecturer.id);
+    final plan = template.student!;
+    return _fetchStudentLectures(
+      programType: plan.studyMode.programType,
+      programName: plan.programName,
+      year: plan.year,
+      degreeLevel: plan.degreeLevel,
+      groups: plan.groups,
+    );
+  }
+
+  Future<List<LectureModel>> _fetchStudentLectures({
+    required String programType,
+    required String programName,
+    required int year,
+    required String degreeLevel,
+    required List<String> groups,
+  }) async {
     var query = Supabase.instance.client
         .from("v_lectures")
         .select()
-        .eq("program_type", Student.studyMode?.programType ?? "S")
-        .eq(
-          "program_name",
-          Student.specialisation ?? Student.degreeCourse ?? "",
-        )
-        .eq("year", Student.year ?? 0)
-        .eq("degree_level", Student.degreeLevel ?? "");
+        .eq("program_type", programType)
+        .eq("program_name", programName)
+        .eq("year", year)
+        .eq("degree_level", degreeLevel);
 
-    if (selectedGroups.isNotEmpty) {
-      query = query.inFilter("group", selectedGroups);
+    if (groups.isNotEmpty) {
+      query = query.inFilter("group", groups);
     }
 
     final response = await query;
@@ -203,7 +229,7 @@ class BackendService {
 
   Future<void> clearCache() async {
     final db = DatabaseService.instance;
-    await db.clearLectures();
+    await db.clearAllLectures();
     await db.clearNews();
     AppLogger.i("[BACKEND-SERVICE] Cache cleared");
   }
