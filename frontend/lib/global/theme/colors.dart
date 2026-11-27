@@ -174,6 +174,13 @@ class AppColor {
       ? const Color(0xFFFFFFFF)
       : const Color(0xFF1C1C1E);
 
+  /// Karta wyniesiona nad stronę: okienko alertu
+  /// (`--backgrounds-grouped-secondary-elevated`). W ciemnym motywie jaśniejsza
+  /// od kart na stronie, żeby okienko odstawało od tego, co pod nim.
+  static Color get groupedSurfaceElevated => _brightness == Brightness.light
+      ? const Color(0xFFFFFFFF)
+      : const Color(0xFF2C2C2E);
+
   /// Przyciemnienie strony pod okienkiem dialogowym i menu bocznym.
   static Color get overlay => _brightness == Brightness.light
       ? const Color(0x33000000)

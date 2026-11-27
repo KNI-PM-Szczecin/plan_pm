@@ -13,6 +13,7 @@ import 'package:plan_pm/env_config.dart';
 import 'package:plan_pm/global/theme/colors.dart';
 import 'package:plan_pm/global/widgets/announcement_dialog.dart';
 import 'package:plan_pm/global/widgets/app_bar.dart';
+import 'package:plan_pm/global/widgets/app_dialog.dart';
 import 'package:plan_pm/global/widgets/back_button.dart';
 import 'package:plan_pm/global/widgets/navigation_bar.dart';
 import 'package:plan_pm/global/widgets/sidebar.dart';
@@ -140,9 +141,8 @@ class _MyHomePageState extends State<MyHomePage>
 
     if (kDebugWhatsNew) {
       if (!mounted) return;
-      await showDialog(
+      await showAppDialog(
         context: context,
-        barrierDismissible: false,
         builder: (_) => WhatsNewDialog(version: version, changes: changes),
       );
       return;
@@ -160,9 +160,8 @@ class _MyHomePageState extends State<MyHomePage>
     if (lastSeen == version) return;
 
     if (!mounted) return;
-    await showDialog(
+    await showAppDialog(
       context: context,
-      barrierDismissible: false,
       builder: (_) => WhatsNewDialog(version: version, changes: changes),
     );
     await prefs.setString('last_whats_new_version', version);
@@ -197,9 +196,8 @@ class _MyHomePageState extends State<MyHomePage>
     }
 
     if (!mounted) return;
-    await showDialog(
+    await showAppDialog(
       context: context,
-      barrierDismissible: false,
       builder: (_) => AnnouncementDialog(announcement: announcement!),
     );
 
@@ -391,9 +389,8 @@ class _MyHomePageState extends State<MyHomePage>
                           locale,
                         );
                         if (!context.mounted) return;
-                        showDialog(
+                        showAppDialog(
                           context: context,
-                          barrierDismissible: false,
                           builder: (_) => WhatsNewDialog(
                             version: version,
                             changes: changes,

@@ -25,8 +25,11 @@ enum AppButtonVariant {
   /// Szare tło, tekst w akcencie — akcja w treści (np. „Spróbuj ponownie").
   secondary,
 
-  /// Sam tekst w akcencie, bez tła (np. „Pomiń" pod przyciskiem w okienku).
+  /// Sam tekst w akcencie, bez tła.
   plain,
+
+  /// Akcja niszcząca (usuń, odrzuć zmiany) — pełny czerwony, biały tekst.
+  destructive,
 }
 
 enum AppButtonSize {
@@ -84,6 +87,7 @@ class AppButton extends StatelessWidget {
       AppButtonVariant.gray => (AppColor.fillTertiary, AppColor.onBackground),
       AppButtonVariant.secondary => (AppColor.fillTertiary, accent),
       AppButtonVariant.plain => (Colors.transparent, accent),
+      AppButtonVariant.destructive => (AppColor.systemRed, Colors.white),
     };
   }
 
