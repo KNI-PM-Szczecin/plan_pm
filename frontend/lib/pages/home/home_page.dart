@@ -60,7 +60,8 @@ class _HomePageState extends State<HomePage> {
               MediaQuery.of(context).padding.bottom,
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          // 16 pt pod paskiem tytułu (makieta 3a: 8 w nagłówku + 8 nad listą).
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 20,

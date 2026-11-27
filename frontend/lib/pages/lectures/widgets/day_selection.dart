@@ -1,8 +1,8 @@
-// Nagłówek planu zajęć (makieta 2c): data wybranego dnia z przyciskami
-// poprzedni/następny tydzień, a pod nią pigułka z dniami tygodnia (skrót + numer).
-// Reaguje na zmianę trybu 7-dniowego przez [sevenDayModeNotifier].
-// Logika nawigacji wydzielona do [lecture_utils.dart]; karty zajęć ([Lecture])
-// są poza tym widżetem i nie zależą od jego wyglądu.
+// Nagłówek planu zajęć (makieta 2c) pod paskiem tytułu: data wybranego dnia
+// (podtytuł pod „Zajęcia") i pigułka z dniami tygodnia (skrót + numer).
+// Strzałki tygodnia stoją w pasku tytułu, na wysokości tytułu ([WeekButtons]).
+// Stan wybranego dnia trzyma [LecturesDateController]; reaguje on też na
+// zmianę trybu 7-dniowego. Karty zajęć ([Lecture]) są poza tym widżetem.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -11,91 +11,22 @@ import 'package:plan_pm/global/theme/colors.dart';
 import 'package:plan_pm/global/theme/typography.dart';
 import 'package:plan_pm/global/utils/extensions.dart';
 import 'package:plan_pm/global/notifiers/notifiers.dart';
-import 'package:plan_pm/global/models/student.dart';
 import 'package:plan_pm/global/widgets/app_pressable.dart';
+import 'package:plan_pm/global/widgets/app_tap_target.dart';
 import 'package:plan_pm/pages/lectures/utils/lecture_utils.dart';
+import 'package:plan_pm/pages/lectures/utils/lectures_date_controller.dart';
 import 'package:plan_pm/l10n/app_localizations.dart';
 
-class DaySelection extends StatefulWidget {
-  const DaySelection({
-    super.key,
-    required this.currentDate,
-    required this.onChange,
-    required this.defaultSelected,
-  });
+class DaySelection extends StatelessWidget {
+  const DaySelection({super.key, required this.controller});
 
-  final Function(int selectedDay, DateTime selectedDate) onChange;
-  final int defaultSelected;
-  final DateTime currentDate;
+  final LecturesDateController controller;
 
-  @override
-  State<DaySelection> createState() => _DaySelectionState();
-}
+  /// Lewa krawędź tytułu w pasku: przycisk menu 44 pt + 12 pt odstępu.
+  /// Data stoi pod tytułem, więc zaczyna się w tym samym miejscu.
+  static const double _titleInset = 44 + 12;
 
-class _DaySelectionState extends State<DaySelection> {
-  late DateTime currentDate = widget.currentDate;
-
-  late int selectedDay = widget.defaultSelected;
-
-  /// Kierunek ostatniej zmiany tygodnia: 1 = następny, -1 = poprzedni.
-  /// Steruje stroną, w którą przesuwają się dni w pigułce.
-  int _direction = 1;
-
-  DateTime getDateFromIndex(DateTime date, int index) {
-    final weekStart = date.subtract(Duration(days: date.weekday - 1));
-    final dateFromIndex = weekStart.add(Duration(days: index));
-    return dateFromIndex;
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    sevenDayModeNotifier.addListener(onModeChange);
-  }
-
-  @override
-  void dispose() {
-    sevenDayModeNotifier.removeListener(onModeChange);
-    super.dispose();
-  }
-
-  // Wywoływana gdy zmienia się tryb 7-dniowy. Jeśli aktualnie wybrany dzień
-  // znika z paska (np. sobota po wyłączeniu trybu 7-dniowego), przeskakuje
-  // do najbliższego dostępnego dnia metodą reduce z abs() — szukanie sąsiada.
-  void onModeChange() {
-    setState(() {
-      final indices = visibleDayIndices(
-        Student.studyMode,
-        sevenDayModeNotifier.value,
-      );
-      if (!indices.contains(selectedDay)) {
-        selectedDay = indices.reduce(
-          (a, b) => (a - selectedDay).abs() <= (b - selectedDay).abs() ? a : b,
-        );
-        currentDate = getDateFromIndex(currentDate, selectedDay);
-        widget.onChange(selectedDay, currentDate);
-      }
-    });
-  }
-
-  void _changeWeek(DateTime Function(DateTime) shift, int direction) {
-    HapticFeedback.selectionClick();
-    setState(() {
-      _direction = direction;
-      currentDate = shift(currentDate);
-      selectedDay = currentDate.weekday - 1;
-      widget.onChange(selectedDay, currentDate);
-    });
-  }
-
-  void _selectDay(int index) {
-    HapticFeedback.selectionClick();
-    setState(() {
-      selectedDay = index;
-      currentDate = getDateFromIndex(currentDate, index);
-      widget.onChange(selectedDay, currentDate);
-    });
-  }
+  static const _animationDuration = Duration(milliseconds: 260);
 
   @override
   Widget build(BuildContext context) {
@@ -109,117 +40,102 @@ class _DaySelectionState extends State<DaySelection> {
       l10n.daysShortSat,
       l10n.daysShortSun,
     ];
-    // „Środa, 7 października" — wzorzec intl dla języka aplikacji (odmiana
-    // miesiąca i kolejność dzień/miesiąc zależą od locale).
-    final dateLabel = DateFormat.MMMMEEEEd(
-      Localizations.localeOf(context).toLanguageTag(),
-    ).format(currentDate).toCapitalizedFirst;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 12,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 4),
-          child: Row(
-            children: [
-              Expanded(
-                child: AnimatedSwitcher(
-                  duration: _animationDuration,
-                  layoutBuilder: _leftAlignedLayout,
-                  child: KeyedSubtree(
-                    key: ValueKey(dateLabel),
-                    child: Text(
-                      key: const ValueKey('daySelectionDate'),
-                      dateLabel,
-                      style: AppTextStyle.subheadline.copyWith(
-                        color: AppColor.labelSecondary,
-                      ),
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) {
+        final currentDate = controller.currentDate;
+        // „Środa, 7 października" — wzorzec intl dla języka aplikacji (odmiana
+        // miesiąca i kolejność dzień/miesiąc zależą od locale).
+        final dateLabel = DateFormat.MMMMEEEEd(
+          Localizations.localeOf(context).toLanguageTag(),
+        ).format(currentDate).toCapitalizedFirst;
+        // Klucz tygodnia (poniedziałek) — zmienia się tylko przy zmianie tygodnia.
+        final weekKey = ValueKey(DateUtils.dateOnly(controller.dateOfDay(0)));
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(left: _titleInset),
+              child: AnimatedSwitcher(
+                duration: _animationDuration,
+                layoutBuilder: _leftAlignedLayout,
+                child: KeyedSubtree(
+                  key: ValueKey(dateLabel),
+                  child: Text(
+                    key: const ValueKey('daySelectionDate'),
+                    dateLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyle.subheadline.copyWith(
+                      color: AppColor.labelSecondary,
                     ),
                   ),
                 ),
               ),
-              _WeekButton(
-                icon: LucideIcons.chevronLeft,
-                label: l10n.previousWeek,
-                onTap: () => _changeWeek(previousWeek, -1),
+            ),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(2),
+              decoration: ShapeDecoration(
+                color: AppColor.fillTertiary,
+                shape: const StadiumBorder(),
               ),
-              const SizedBox(width: 8),
-              _WeekButton(
-                icon: LucideIcons.chevronRight,
-                label: l10n.nextWeek,
-                onTap: () => _changeWeek(nextWeek, 1),
-              ),
-            ],
-          ),
-        ),
-        Container(
-          padding: const EdgeInsets.all(2),
-          decoration: ShapeDecoration(
-            color: AppColor.fillTertiary,
-            shape: const StadiumBorder(),
-          ),
-          // Zmiana tygodnia: stare dni wyjeżdżają w stronę przeciwną do strzałki,
-          // nowe wjeżdżają z jej strony. Wybór dnia w obrębie tygodnia nie
-          // zmienia klucza, więc animuje się tylko podświetlenie.
-          child: ClipRSuperellipse(
-            borderRadius: BorderRadius.circular(100),
-            child: AnimatedSwitcher(
-              duration: _animationDuration,
-              switchInCurve: Curves.easeOutCubic,
-              switchOutCurve: Curves.easeInCubic,
-              transitionBuilder: (child, animation) =>
-                  _slide(child, animation, _weekKey, 0.35),
-              child: Row(
-                key: _weekKey,
-                children: [
-                  for (final index in visibleDayIndices(
-                    Student.studyMode,
-                    sevenDayModeNotifier.value,
-                  ))
-                    Expanded(
-                      child: _DayCell(
-                        // Jak przed redesignem: każdy dzień ma własny gradient,
-                        // a styl „Jednokolorowe" zostaje przy kolorze akcentu.
-                        gradient:
-                            eventColorStyleNotifier.value ==
-                                EventColorStyle.monochrome
-                            ? LinearGradient(
-                                colors: [AppColor.primary, AppColor.primary],
-                              )
-                            : softHorizontalGradients[index],
-                        short: daysShort[index],
-                        day: getDateFromIndex(currentDate, index).day,
-                        selected: index == selectedDay,
-                        onTap: () => _selectDay(index),
-                      ),
-                    ),
-                ],
+              // Zmiana tygodnia: stare dni wyjeżdżają w stronę przeciwną do
+              // strzałki, nowe wjeżdżają z jej strony. Wybór dnia w obrębie
+              // tygodnia nie zmienia klucza, więc animuje się tylko podświetlenie.
+              child: ClipRSuperellipse(
+                borderRadius: BorderRadius.circular(100),
+                child: AnimatedSwitcher(
+                  duration: _animationDuration,
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeInCubic,
+                  transitionBuilder: (child, animation) =>
+                      _slide(child, animation, weekKey),
+                  child: Row(
+                    key: weekKey,
+                    children: [
+                      for (final index in controller.visibleDays)
+                        Expanded(
+                          child: _DayCell(
+                            // Jak przed redesignem: każdy dzień ma własny
+                            // gradient, a styl „Jednokolorowe" zostaje przy
+                            // kolorze akcentu.
+                            gradient:
+                                eventColorStyleNotifier.value ==
+                                    EventColorStyle.monochrome
+                                ? LinearGradient(
+                                    colors: [AppColor.primary, AppColor.primary],
+                                  )
+                                : softHorizontalGradients[index],
+                            short: daysShort[index],
+                            day: controller.dateOfDay(index).day,
+                            selected: index == controller.selectedDay,
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              controller.selectDay(index);
+                            },
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
-      ],
+          ],
+        );
+      },
     );
   }
 
-  static const _animationDuration = Duration(milliseconds: 260);
-
-  /// Klucz tygodnia (poniedziałek) — zmienia się tylko przy zmianie tygodnia.
-  ValueKey<DateTime> get _weekKey =>
-      ValueKey(DateUtils.dateOnly(getDateFromIndex(currentDate, 0)));
-
-  /// Przesunięcie + przenikanie w kierunku [_direction]: nowy element wjeżdża
-  /// z jednej strony, stary wyjeżdża w drugą ([AnimatedSwitcher] odtwarza
-  /// animację wstecz dla wychodzącego, więc znak zależy od tego, który to).
-  Widget _slide(
-    Widget child,
-    Animation<double> animation,
-    Key currentKey,
-    double distance,
-  ) {
+  /// Przesunięcie + przenikanie w kierunku ostatniej zmiany: nowy tydzień
+  /// wjeżdża z jednej strony, stary wyjeżdża w drugą ([AnimatedSwitcher]
+  /// odtwarza animację wstecz dla wychodzącego, więc znak zależy od tego,
+  /// który to).
+  Widget _slide(Widget child, Animation<double> animation, Key currentKey) {
     final incoming = child.key == currentKey;
-    final dx = (incoming ? _direction : -_direction) * distance;
+    final dx = (incoming ? controller.direction : -controller.direction) * 0.35;
     return SlideTransition(
       position: Tween(
         begin: Offset(dx, 0),
@@ -233,7 +149,44 @@ class _DaySelectionState extends State<DaySelection> {
       Stack(alignment: Alignment.centerLeft, children: [...previous, ?current]);
 }
 
-/// Okrągły przycisk tygodnia: szare tło, chevron w akcencie.
+/// Strzałki poprzedni/następny tydzień — w pasku tytułu zakładki Zajęcia,
+/// na wysokości tytułu (makieta 2c).
+class WeekButtons extends StatelessWidget {
+  const WeekButtons({super.key, required this.controller});
+
+  final LecturesDateController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    // Pola dotyku 44 pt stykają się, więc między widocznymi kółkami 36 pt
+    // zostaje 8 pt, jak w makiecie.
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _WeekButton(
+          icon: LucideIcons.chevronLeft,
+          label: l10n.previousWeek,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            controller.previousWeek();
+          },
+        ),
+        _WeekButton(
+          icon: LucideIcons.chevronRight,
+          label: l10n.nextWeek,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            controller.nextWeek();
+          },
+        ),
+      ],
+    );
+  }
+}
+
+/// Okrągły przycisk tygodnia: szare tło, chevron w akcencie. Widać 36 pt,
+/// pole dotyku ma 44 pt ([AppTapTarget]).
 class _WeekButton extends StatelessWidget {
   const _WeekButton({
     required this.icon,
@@ -247,16 +200,19 @@ class _WeekButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: label,
-      child: AppPressable(
-        color: AppColor.fillTertiary,
-        shape: const CircleBorder(),
-        onTap: onTap,
-        child: SizedBox.square(
-          dimension: 36,
-          child: Icon(icon, size: 20, color: AppColor.primary),
+    return AppTapTarget(
+      onTap: onTap,
+      child: Semantics(
+        button: true,
+        label: label,
+        child: AppPressable(
+          color: AppColor.fillTertiary,
+          shape: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox.square(
+            dimension: 36,
+            child: Icon(icon, size: 20, color: AppColor.primary),
+          ),
         ),
       ),
     );

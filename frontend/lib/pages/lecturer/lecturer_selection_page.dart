@@ -82,7 +82,10 @@ class _LecturerSelectionPageState extends State<LecturerSelectionPage> {
     final items = _filtered;
     return Scaffold(
       backgroundColor: AppColor.groupedBackground,
-      appBar: CustomAppBar(backgroundColor: AppColor.groupedBackground),
+      appBar: CustomAppBar(
+        title: l10n.lecturerSelectionTitle,
+        backgroundColor: AppColor.groupedBackground,
+      ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -90,26 +93,16 @@ class _LecturerSelectionPageState extends State<LecturerSelectionPage> {
             child: CustomScrollView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               slivers: [
+                // Tytuł stoi w pasku (jak na innych ekranach z cofaniem),
+                // pod paskiem zostaje tylko podpowiedź do wyszukiwarki.
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 4,
-                      children: [
-                        Text(
-                          l10n.lecturerSelectionTitle,
-                          style: AppTextStyle.largeTitleEmphasized.copyWith(
-                            color: AppColor.onBackground,
-                          ),
-                        ),
-                        Text(
-                          l10n.lecturerSelectionSubtitle,
-                          style: AppTextStyle.subheadline.copyWith(
-                            color: AppColor.labelSecondary,
-                          ),
-                        ),
-                      ],
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                    child: Text(
+                      l10n.lecturerSelectionSubtitle,
+                      style: AppTextStyle.subheadline.copyWith(
+                        color: AppColor.labelSecondary,
+                      ),
                     ),
                   ),
                 ),
