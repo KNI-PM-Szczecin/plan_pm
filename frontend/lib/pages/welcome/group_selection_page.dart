@@ -10,6 +10,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:plan_pm/global/models/plan_template.dart';
+import 'package:plan_pm/global/utils/plan_template_flow.dart';
+import 'package:plan_pm/global/utils/study_labels.dart';
 import 'package:plan_pm/global/theme/colors.dart';
 import 'package:plan_pm/global/theme/typography.dart';
 import 'package:plan_pm/global/models/student.dart';
@@ -44,9 +47,19 @@ class GroupSelectionPage extends StatefulWidget {
     super.key,
     this.isRoleSwitch = false,
     this.loadGroups,
+    this.target = const ActivePlanTarget(),
+    this.plan,
   });
 
   final bool isRoleSwitch;
+
+  /// Dokąd trafia wybór — ustawienia planu albo szablon.
+  final PlanFlowTarget target;
+
+  /// Plan studenta z przepływu szablonu (z [InputPage]) — po nim idzie lista
+  /// grup, a jego grupy są wybrane na starcie (edycja szablonu). `null` =
+  /// bieżący plan i pusty wybór na starcie.
+  final StudentPlan? plan;
 
   /// Źródło listy grup; domyślnie [BackendService.fetchGroups]. Do testów.
   final Future<List<String>> Function()? loadGroups;
@@ -64,7 +77,7 @@ class _GroupSelectionPageState extends State<GroupSelectionPage> {
   static const double _chipSpacing = 8;
 
   /// Pełne kody wybranych grup (`KOD/PULA/ROCZNIK`) — to trafia do zapytania.
-  final List<String> _selected = [];
+  late final List<String> _selected = List.of(widget.plan?.groups ?? []);
 
   // Wybór startuje od zera (celowo: pusta lista grup = plan całego rocznika),
   // ale do [Student.selectedGroups] trafia dopiero w [_finish]. Wcześniej
@@ -79,7 +92,8 @@ class _GroupSelectionPageState extends State<GroupSelectionPage> {
   }
 
   Future<List<String>> _loadGroups() =>
-      widget.loadGroups?.call() ?? _backendService.fetchGroups();
+      widget.loadGroups?.call() ??
+      _backendService.fetchGroups(plan: widget.plan);
 
   void _retry() {
     HapticFeedback.lightImpact();
@@ -115,6 +129,18 @@ class _GroupSelectionPageState extends State<GroupSelectionPage> {
     setState(() => _isSubmitting = true);
     try {
       HapticFeedback.lightImpact();
+      final target = widget.target;
+      if (target is TemplateTarget) {
+        await finishTemplateFlow(
+          context,
+          target,
+          PlanTemplate.student(
+            id: '',
+            plan: widget.plan!.withGroups(_selected),
+          ),
+        );
+        return;
+      }
       if (widget.isRoleSwitch) {
         await AppModeManager.setMode(AppMode.student);
         sevenDayModeNotifier.value = false;
@@ -144,22 +170,21 @@ class _GroupSelectionPageState extends State<GroupSelectionPage> {
   /// żeby student od razu zobaczył, która z nich nie pasuje (najczęściej brak
   /// specjalizacji przy roku > 1, bo od 2. roku plany są wystawiane pod nią).
   String _studySummary(AppLocalizations l10n) {
-    final program = Student.specialisation?.isNotEmpty == true
-        ? Student.specialisation!
-        : (Student.degreeCourse ?? "");
+    final plan = widget.plan;
+    final program =
+        plan?.programName ??
+        (Student.specialisation?.isNotEmpty == true
+            ? Student.specialisation!
+            : (Student.degreeCourse ?? ""));
+    final year = plan?.year ?? Student.year;
+    final studyMode = plan?.studyMode ?? Student.studyMode;
+    final degreeLevel = plan?.degreeLevel ?? Student.degreeLevel;
     return [
       if (program.isNotEmpty) program,
-      if (Student.year != null) "${l10n.yearText} ${Student.year}",
-      if (Student.studyMode != null)
-        Student.studyMode == StudyMode.stationary
-            ? l10n.campusButton
-            : l10n.extramuralButton,
-      if (Student.degreeLevel != null && Student.degreeLevel!.isNotEmpty)
-        switch (Student.degreeLevel) {
-          "mgr" => l10n.degreeLevelMasters,
-          "lic" => l10n.degreeLevelBachelor,
-          _ => l10n.degreeLevelEngineering,
-        },
+      if (year != null) "${l10n.yearText} $year",
+      if (studyMode != null) studyModeLabel(studyMode, l10n),
+      if (degreeLevel != null && degreeLevel.isNotEmpty)
+        degreeLevelLabel(degreeLevel, l10n),
     ].join(" · ");
   }
 

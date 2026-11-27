@@ -700,4 +700,44 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get myNotesEmpty => 'Nie masz jeszcze żadnych notatek';
+
+  @override
+  String get templatesButton => 'Szablony';
+
+  @override
+  String get templatesTitle => 'Szablony planów';
+
+  @override
+  String get templatesIntro => 'Przełączaj się między zapisanymi planami';
+
+  @override
+  String get templateRoleStudent => 'Student';
+
+  @override
+  String get templateRoleLecturer => 'Wykładowca';
+
+  @override
+  String templateStudentName(String course, int year) {
+    return '$course · $year. rok';
+  }
+
+  @override
+  String get templateActive => 'Aktywny';
+
+  @override
+  String get templateUse => 'Użyj';
+
+  @override
+  String get templateAdd => 'Dodaj szablon';
+
+  @override
+  String get templateDelete => 'Usuń szablon';
+
+  @override
+  String get templateDeleteTitle => 'Usunąć szablon?';
+
+  @override
+  String templateDeleteMessage(String name) {
+    return '„$name” zniknie z listy. Zawsze możesz dodać ten plan ponownie.';
+  }
 }

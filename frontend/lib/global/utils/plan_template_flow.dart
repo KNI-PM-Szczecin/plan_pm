@@ -1,7 +1,16 @@
-// Przełączanie szablonu planu: wpisuje dane szablonu do ustawień planu (te
-// same klucze prefs i pola [Student]/[Lecturer], co onboarding i Ustawienia),
-// przełącza tryb i synchronizuje OBA cache (patrz CLAUDE.md) — po tym plan
-// zmienia się wszędzie: w Zajęciach, na Stronie głównej i w widżetach.
+// Szablony planu a przepływ wyboru planu (rola → studia → grupy albo
+// wykładowca). Ten sam przepływ służy onboardingowi, Ustawieniom i
+// szablonom; różni go [PlanFlowTarget] — dokąd trafia wynik:
+//   * [ActivePlanTarget] (domyślnie) — ustawienia planu, jak przed
+//     szablonami; aktywny szablon dostaje kopię ([captureActivePlan]),
+//   * [TemplateTarget] — nowy szablon (staje się aktywny) albo edycja
+//     istniejącego; przerwanie przepływu niczego nie zmienia, bo do końca
+//     dane siedzą tylko na ekranach przepływu.
+//
+// Przełączenie szablonu wpisuje jego dane do ustawień planu (te same klucze
+// prefs i pola [Student]/[Lecturer], co onboarding i Ustawienia), przełącza
+// tryb i synchronizuje OBA cache (patrz CLAUDE.md) — po tym plan zmienia się
+// wszędzie: w Zajęciach, na Stronie głównej i w widżetach.
 import 'package:flutter/material.dart';
 import 'package:plan_pm/global/models/app_mode.dart';
 import 'package:plan_pm/global/models/lecturer.dart';
@@ -13,6 +22,52 @@ import 'package:plan_pm/l10n/app_localizations.dart';
 import 'package:plan_pm/service/cache_service.dart';
 import 'package:plan_pm/service/database_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// Dokąd trafia wynik przepływu wyboru planu.
+sealed class PlanFlowTarget {
+  const PlanFlowTarget();
+}
+
+/// Ustawienia planu — onboarding i Ustawienia.
+class ActivePlanTarget extends PlanFlowTarget {
+  const ActivePlanTarget();
+}
+
+/// Ekran „Szablony planów": nowy szablon ([editing] == null) albo edycja.
+class TemplateTarget extends PlanFlowTarget {
+  const TemplateTarget({this.editing});
+
+  final PlanTemplate? editing;
+
+  /// Nazwa trasy listy szablonów — po zakończeniu przepływu wracamy na nią.
+  static const String listRoute = '/plan-templates';
+}
+
+/// Kończy przepływ szablonu: zapisuje [draft] jako nowy szablon (od razu
+/// aktywny) albo nadpisuje edytowany. Gdy zmienił się szablon aktywny, plan
+/// przeładowuje się wszędzie. Wraca na listę szablonów.
+Future<void> finishTemplateFlow(
+  BuildContext context,
+  TemplateTarget target,
+  PlanTemplate draft,
+) async {
+  final editing = target.editing;
+  final PlanTemplate saved;
+  if (editing == null) {
+    saved = await planTemplatesNotifier.add(draft, activate: true);
+  } else {
+    saved = draft.withId(editing.id);
+    await planTemplatesNotifier.update(saved);
+  }
+  if (!context.mounted) return;
+  if (saved.id == planTemplatesNotifier.value.activeId) {
+    await activatePlanTemplate(context, saved);
+  }
+  if (!context.mounted) return;
+  Navigator.of(
+    context,
+  ).popUntil(ModalRoute.withName(TemplateTarget.listRoute));
+}
 
 /// Wpisuje [template] do ustawień planu i przełącza tryb. Szablon wykładowcy
 /// włącza widok 7-dniowy; powrót do studenta z wykładowcy go wyłącza (jak

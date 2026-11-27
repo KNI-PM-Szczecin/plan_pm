@@ -13,6 +13,7 @@ import 'package:plan_pm/pages/lectures/utils/lectures_date_controller.dart';
 import 'package:plan_pm/pages/lectures/widgets/day_selection.dart';
 import 'package:plan_pm/pages/lectures/widgets/lecture.dart';
 import 'package:plan_pm/pages/lectures/widgets/lecture_skeleton.dart';
+import 'package:plan_pm/pages/templates/plan_templates_page.dart';
 import 'package:plan_pm/service/database_service.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:plan_pm/l10n/app_localizations.dart';
@@ -169,7 +170,11 @@ class _LecturesPageState extends State<LecturesPage> {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 8,
           children: [
+            // Wejście do szablonów także w dniu bez zajęć.
+            const _ListHeader(),
             AppStateCard(
               color: AppColor.surfaceSecondary,
               icon: LucideIcons.calendarX,
@@ -190,21 +195,7 @@ class _LecturesPageState extends State<LecturesPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 8,
           children: [
-            // Licznik jako nagłówek sekcji — jak [AppSection]: wersaliki
-            // na iOS, zdanie w akcencie na Androidzie.
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text(
-                isApplePlatform ? countLabel.toUpperCase() : countLabel,
-                style: isApplePlatform
-                    ? AppTextStyle.footnote.copyWith(
-                        color: AppColor.labelSecondary,
-                      )
-                    : AppTextStyle.footnoteEmphasized.copyWith(
-                        color: AppColor.primary,
-                      ),
-              ),
-            ),
+            _ListHeader(count: countLabel),
             Expanded(
               child: Skeletonizer(
                 effect: const ShimmerEffect(
@@ -252,6 +243,42 @@ class _LecturesPageState extends State<LecturesPage> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Wiersz nad listą zajęć: licznik (jak nagłówek [AppSection] — wersaliki na
+/// iOS, zdanie w akcencie na Androidzie) i po prawej pigułka „Szablony".
+class _ListHeader extends StatelessWidget {
+  const _ListHeader({this.count});
+
+  /// `null` w dniu bez zajęć — zostaje sama pigułka.
+  final String? count;
+
+  @override
+  Widget build(BuildContext context) {
+    final count = this.count;
+    return Padding(
+      padding: const EdgeInsets.only(left: 16),
+      child: Row(
+        children: [
+          Expanded(
+            child: count == null
+                ? const SizedBox.shrink()
+                : Text(
+                    isApplePlatform ? count.toUpperCase() : count,
+                    style: isApplePlatform
+                        ? AppTextStyle.footnote.copyWith(
+                            color: AppColor.labelSecondary,
+                          )
+                        : AppTextStyle.footnoteEmphasized.copyWith(
+                            color: AppColor.primary,
+                          ),
+                  ),
+          ),
+          const PlanTemplatesButton(),
+        ],
       ),
     );
   }

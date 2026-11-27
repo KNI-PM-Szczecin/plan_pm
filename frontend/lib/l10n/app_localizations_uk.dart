@@ -709,4 +709,44 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get myNotesEmpty => 'У вас ще немає нотаток';
+
+  @override
+  String get templatesButton => 'Шаблони';
+
+  @override
+  String get templatesTitle => 'Шаблони розкладу';
+
+  @override
+  String get templatesIntro => 'Перемикайтеся між збереженими розкладами';
+
+  @override
+  String get templateRoleStudent => 'Студент';
+
+  @override
+  String get templateRoleLecturer => 'Викладач';
+
+  @override
+  String templateStudentName(String course, int year) {
+    return '$course · $year курс';
+  }
+
+  @override
+  String get templateActive => 'Активний';
+
+  @override
+  String get templateUse => 'Використати';
+
+  @override
+  String get templateAdd => 'Додати шаблон';
+
+  @override
+  String get templateDelete => 'Видалити шаблон';
+
+  @override
+  String get templateDeleteTitle => 'Видалити шаблон?';
+
+  @override
+  String templateDeleteMessage(String name) {
+    return '«$name» зникне зі списку. Ви завжди можете додати цей розклад знову.';
+  }
 }

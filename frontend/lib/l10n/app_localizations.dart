@@ -1371,6 +1371,78 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Nie masz jeszcze żadnych notatek'**
   String get myNotesEmpty;
+
+  /// lectures_page.dart - Button above the class list that opens plan templates.
+  ///
+  /// In pl, this message translates to:
+  /// **'Szablony'**
+  String get templatesButton;
+
+  /// plan_templates_page.dart - Screen title.
+  ///
+  /// In pl, this message translates to:
+  /// **'Szablony planów'**
+  String get templatesTitle;
+
+  /// plan_templates_page.dart - Sentence under the title.
+  ///
+  /// In pl, this message translates to:
+  /// **'Przełączaj się między zapisanymi planami'**
+  String get templatesIntro;
+
+  /// plan_templates_page.dart - Role label on a student template card (shown uppercase).
+  ///
+  /// In pl, this message translates to:
+  /// **'Student'**
+  String get templateRoleStudent;
+
+  /// plan_templates_page.dart - Role label on a lecturer template card (shown uppercase).
+  ///
+  /// In pl, this message translates to:
+  /// **'Wykładowca'**
+  String get templateRoleLecturer;
+
+  /// plan_templates_page.dart - Name of a student template.
+  ///
+  /// In pl, this message translates to:
+  /// **'{course} · {year}. rok'**
+  String templateStudentName(String course, int year);
+
+  /// plan_templates_page.dart - Badge on the active template.
+  ///
+  /// In pl, this message translates to:
+  /// **'Aktywny'**
+  String get templateActive;
+
+  /// plan_templates_page.dart - Button that makes a template active.
+  ///
+  /// In pl, this message translates to:
+  /// **'Użyj'**
+  String get templateUse;
+
+  /// plan_templates_page.dart - Main button at the bottom.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dodaj szablon'**
+  String get templateAdd;
+
+  /// plan_templates_page.dart - Screen reader label of the X button on a template card.
+  ///
+  /// In pl, this message translates to:
+  /// **'Usuń szablon'**
+  String get templateDelete;
+
+  /// Alert title before deleting a template.
+  ///
+  /// In pl, this message translates to:
+  /// **'Usunąć szablon?'**
+  String get templateDeleteTitle;
+
+  /// Alert message before deleting a template.
+  ///
+  /// In pl, this message translates to:
+  /// **'„{name}” zniknie z listy. Zawsze możesz dodać ten plan ponownie.'**
+  String templateDeleteMessage(String name);
 }
 
 class _AppLocalizationsDelegate

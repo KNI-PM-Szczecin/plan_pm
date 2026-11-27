@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 // import 'dart:developer' as developer;
+import 'package:plan_pm/global/models/plan_template.dart';
 import 'package:plan_pm/env_config.dart';
 import 'package:plan_pm/api/models/announcement_model.dart';
 import 'package:plan_pm/api/models/lecture_model.dart';
@@ -102,18 +103,25 @@ class BackendService {
     return fetchTeacherLectures(Lecturer.id!);
   }
 
-  Future<List<String>> fetchGroups() async {
+  /// Grupy planu [plan] (szablon w edycji) albo bieżącego planu studenta.
+  Future<List<String>> fetchGroups({StudentPlan? plan}) async {
     if (kDebugEmptyGroups) return [];
     final response = await Supabase.instance.client
         .from("v_unique_groups")
         .select("group")
         .eq(
           "program_name",
-          Student.specialisation ?? Student.degreeCourse ?? "",
+          plan?.programName ??
+              Student.specialisation ??
+              Student.degreeCourse ??
+              "",
         )
-        .eq("program_type", Student.studyMode?.programType ?? "S")
-        .eq("year", Student.year ?? 0)
-        .eq("degree_level", Student.degreeLevel ?? "");
+        .eq(
+          "program_type",
+          (plan?.studyMode ?? Student.studyMode)?.programType ?? "S",
+        )
+        .eq("year", plan?.year ?? Student.year ?? 0)
+        .eq("degree_level", plan?.degreeLevel ?? Student.degreeLevel ?? "");
 
     return response.map((row) => row["group"] as String).toList()..sort();
   }

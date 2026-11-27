@@ -23,9 +23,13 @@ class LecturerSelectionPage extends StatefulWidget {
     super.key,
     required this.lecturers,
     required this.onContinue,
+    this.initialSelectionId,
   });
 
   final List<LecturerItem> lecturers;
+
+  /// Zaznaczony na starcie wykładowca — edycja szablonu.
+  final String? initialSelectionId;
   final Future<void> Function(LecturerItem selected) onContinue;
 
   @override
@@ -34,7 +38,9 @@ class LecturerSelectionPage extends StatefulWidget {
 
 class _LecturerSelectionPageState extends State<LecturerSelectionPage> {
   final _searchController = TextEditingController();
-  LecturerItem? _selected;
+  late LecturerItem? _selected = widget.lecturers
+      .where((l) => l.id == widget.initialSelectionId)
+      .firstOrNull;
   String _query = '';
 
   /// Trwa [onContinue] (zapis + sync) — przycisk pokazuje spinner.

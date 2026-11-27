@@ -755,5 +755,66 @@
   "myNotesEmpty": "Nie masz jeszcze żadnych notatek",
   "@myNotesEmpty": {
     "description": "my_notes_page.dart - Empty state when the user has no notes."
+  },
+  "templatesButton": "Szablony",
+  "@templatesButton": {
+    "description": "lectures_page.dart - Button above the class list that opens plan templates."
+  },
+  "templatesTitle": "Szablony planów",
+  "@templatesTitle": {
+    "description": "plan_templates_page.dart - Screen title."
+  },
+  "templatesIntro": "Przełączaj się między zapisanymi planami",
+  "@templatesIntro": {
+    "description": "plan_templates_page.dart - Sentence under the title."
+  },
+  "templateRoleStudent": "Student",
+  "@templateRoleStudent": {
+    "description": "plan_templates_page.dart - Role label on a student template card (shown uppercase)."
+  },
+  "templateRoleLecturer": "Wykładowca",
+  "@templateRoleLecturer": {
+    "description": "plan_templates_page.dart - Role label on a lecturer template card (shown uppercase)."
+  },
+  "templateStudentName": "{course} · {year}. rok",
+  "@templateStudentName": {
+    "description": "plan_templates_page.dart - Name of a student template.",
+    "placeholders": {
+      "course": {
+        "type": "String"
+      },
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "templateActive": "Aktywny",
+  "@templateActive": {
+    "description": "plan_templates_page.dart - Badge on the active template."
+  },
+  "templateUse": "Użyj",
+  "@templateUse": {
+    "description": "plan_templates_page.dart - Button that makes a template active."
+  },
+  "templateAdd": "Dodaj szablon",
+  "@templateAdd": {
+    "description": "plan_templates_page.dart - Main button at the bottom."
+  },
+  "templateDelete": "Usuń szablon",
+  "@templateDelete": {
+    "description": "plan_templates_page.dart - Screen reader label of the X button on a template card."
+  },
+  "templateDeleteTitle": "Usunąć szablon?",
+  "@templateDeleteTitle": {
+    "description": "Alert title before deleting a template."
+  },
+  "templateDeleteMessage": "„{name}” zniknie z listy. Zawsze możesz dodać ten plan ponownie.",
+  "@templateDeleteMessage": {
+    "description": "Alert message before deleting a template.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

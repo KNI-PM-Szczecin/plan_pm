@@ -261,5 +261,17 @@
   "myNotesInPlan": "In your schedule",
   "myNotesOutsidePlan": "Not in your schedule",
   "myNotesFooter": "Notes are saved only on this phone. They'll be gone if you uninstall the app.",
-  "myNotesEmpty": "You don't have any notes yet"
+  "myNotesEmpty": "You don't have any notes yet",
+  "templatesButton": "Templates",
+  "templatesTitle": "Plan templates",
+  "templatesIntro": "Switch between your saved plans",
+  "templateRoleStudent": "Student",
+  "templateRoleLecturer": "Lecturer",
+  "templateStudentName": "{course} · year {year}",
+  "templateActive": "Active",
+  "templateUse": "Use",
+  "templateAdd": "Add template",
+  "templateDelete": "Delete template",
+  "templateDeleteTitle": "Delete template?",
+  "templateDeleteMessage": "“{name}” will be removed from the list. You can always add this plan again."
 }

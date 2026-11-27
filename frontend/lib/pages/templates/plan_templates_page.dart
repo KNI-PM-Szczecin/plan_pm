@@ -1,0 +1,345 @@
+// „Szablony planów" (makiety 9b, 9c): przełączanie między zapisanymi planami.
+// Wejście: przycisk „Szablony" nad listą zajęć ([PlanTemplatesButton]).
+//
+// Karta szablonu: rola, nazwa i podtytuł liczone z danych, grupy jako
+// pastylki, „Aktywny" albo „Użyj" i „Edytuj"; X usuwa (nie ma go, gdy został
+// jeden szablon). „Dodaj szablon" i „Edytuj" prowadzą przez zwykły wybór roli
+// i planu ([RoleSelectionPage] z [TemplateTarget]) — po zakończeniu wracamy
+// tu, a przerwanie niczego nie zmienia.
+import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:plan_pm/global/models/app_mode.dart';
+import 'package:plan_pm/global/models/plan_template.dart';
+import 'package:plan_pm/global/notifiers/notifiers.dart';
+import 'package:plan_pm/global/theme/colors.dart';
+import 'package:plan_pm/global/theme/typography.dart';
+import 'package:plan_pm/global/utils/plan_template_flow.dart';
+import 'package:plan_pm/global/utils/routing.dart';
+import 'package:plan_pm/global/utils/study_labels.dart';
+import 'package:plan_pm/global/widgets/app_bar.dart';
+import 'package:plan_pm/global/widgets/app_bottom_actions.dart';
+import 'package:plan_pm/global/widgets/app_button.dart';
+import 'package:plan_pm/global/widgets/app_circle_button.dart';
+import 'package:plan_pm/global/widgets/app_dialog.dart';
+import 'package:plan_pm/global/widgets/app_group_chip.dart';
+import 'package:plan_pm/global/widgets/app_grouped_section.dart';
+import 'package:plan_pm/global/widgets/app_pressable.dart';
+import 'package:plan_pm/global/widgets/app_tap_target.dart';
+import 'package:plan_pm/l10n/app_localizations.dart';
+import 'package:plan_pm/pages/welcome/role_selection_page.dart';
+import 'package:plan_pm/service/group_categories.dart';
+
+/// Nazwa szablonu do wyświetlenia: „{kierunek albo specjalizacja} · {rok}.
+/// rok" dla studenta, tytuł i nazwisko dla wykładowcy.
+String planTemplateName(PlanTemplate template, AppLocalizations l10n) {
+  final lecturer = template.lecturer;
+  if (lecturer != null) return lecturer.displayName;
+  final student = template.student!;
+  return l10n.templateStudentName(student.programName, student.year);
+}
+
+/// Podtytuł: „{tryb}, {stopień}" dla studenta; wykładowca go nie ma (aplikacja
+/// nie zna jego wydziału).
+String? planTemplateSubtitle(PlanTemplate template, AppLocalizations l10n) {
+  final student = template.student;
+  if (student == null) return null;
+  return [
+    studyModeLabel(student.studyMode, l10n),
+    if (student.degreeLevel.isNotEmpty)
+      degreeLevelLabel(student.degreeLevel, l10n),
+  ].join(", ");
+}
+
+class PlanTemplatesPage extends StatelessWidget {
+  const PlanTemplatesPage({super.key});
+
+  /// Trasa z nazwą — przepływ dodawania/edycji wraca na nią przez `popUntil`.
+  static Route<void> route() => appRoute(
+    (_) => const PlanTemplatesPage(),
+    settings: const RouteSettings(name: TemplateTarget.listRoute),
+  );
+
+  void _startFlow(BuildContext context, TemplateTarget target) {
+    Navigator.push(
+      context,
+      appRoute((_) => RoleSelectionPage(target: target)),
+    );
+  }
+
+  Future<void> _delete(BuildContext context, PlanTemplate template) async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showAppConfirmDialog(
+      context: context,
+      icon: LucideIcons.trash2,
+      iconColor: AppColor.systemRed,
+      title: l10n.templateDeleteTitle,
+      message: l10n.templateDeleteMessage(planTemplateName(template, l10n)),
+      confirmLabel: l10n.deleteAction,
+      cancelLabel: l10n.cancelAction,
+    );
+    if (!confirmed) return;
+    final next = await planTemplatesNotifier.remove(template.id);
+    if (next != null && context.mounted) {
+      await activatePlanTemplate(context, next);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Scaffold(
+      backgroundColor: AppColor.groupedBackground,
+      appBar: CustomAppBar(
+        title: l10n.templatesTitle,
+        backgroundColor: AppColor.groupedBackground,
+      ),
+      body: ValueListenableBuilder<PlanTemplatesState>(
+        valueListenable: planTemplatesNotifier,
+        builder: (context, state, _) {
+          final canDelete = state.templates.length > 1;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                      child: Text(
+                        l10n.templatesIntro,
+                        style: AppTextStyle.subheadline.copyWith(
+                          color: AppColor.labelSecondary,
+                        ),
+                      ),
+                    ),
+                    for (final template in state.templates)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: _TemplateCard(
+                          template: template,
+                          active: template.id == state.activeId,
+                          onUse: () => activatePlanTemplate(context, template),
+                          onEdit: () => _startFlow(
+                            context,
+                            TemplateTarget(editing: template),
+                          ),
+                          onDelete: canDelete
+                              ? () => _delete(context, template)
+                              : null,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              AppBottomActions(
+                showDivider: true,
+                primary: AppButton(
+                  label: l10n.templateAdd,
+                  icon: LucideIcons.plus,
+                  onPressed: () => _startFlow(context, const TemplateTarget()),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _TemplateCard extends StatelessWidget {
+  const _TemplateCard({
+    required this.template,
+    required this.active,
+    required this.onUse,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  final PlanTemplate template;
+  final bool active;
+  final VoidCallback onUse;
+  final VoidCallback onEdit;
+
+  /// `null` = ostatni szablon, X nie jest pokazywany.
+  final VoidCallback? onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final subtitle = planTemplateSubtitle(template, l10n);
+    final groups = template.student?.groups ?? const [];
+    final role = template.role == AppMode.lecturer
+        ? l10n.templateRoleLecturer
+        : l10n.templateRoleStudent;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: ShapeDecoration(
+        color: AppColor.groupedSurface,
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(AppGroupedSection.radius),
+          side: active
+              ? BorderSide(color: AppColor.primary, width: 1.5)
+              : BorderSide.none,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 14,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 12,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 2,
+                  children: [
+                    Text(
+                      role.toUpperCase(),
+                      style: AppTextStyle.caption1Emphasized.copyWith(
+                        color: AppColor.labelSecondary,
+                        letterSpacing: 12 * 0.04,
+                      ),
+                    ),
+                    Text(
+                      planTemplateName(template, l10n),
+                      style: AppTextStyle.headline.copyWith(
+                        color: AppColor.onSurface,
+                      ),
+                    ),
+                    if (subtitle != null)
+                      Text(
+                        subtitle,
+                        style: AppTextStyle.subheadline.copyWith(
+                          color: AppColor.labelSecondary,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (onDelete != null)
+                AppCircleButton(
+                  icon: LucideIcons.x,
+                  label: l10n.templateDelete,
+                  size: 28,
+                  iconSize: 14,
+                  iconColor: AppColor.labelSecondary,
+                  onTap: onDelete,
+                ),
+            ],
+          ),
+          // Te same pastylki co „Wybrane grupy" w Ustawieniach; zawijają się,
+          // więc i 18 grup się mieści.
+          if (groups.isNotEmpty)
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final group in groups)
+                  AppGroupChip(label: groupCodeOf(group)),
+              ],
+            ),
+          Row(
+            children: [
+              if (active)
+                _ActiveBadge(label: l10n.templateActive)
+              else
+                AppButton(
+                  label: l10n.templateUse,
+                  size: AppButtonSize.small,
+                  variant: AppButtonVariant.secondary,
+                  expand: false,
+                  onPressed: onUse,
+                ),
+              const Spacer(),
+              AppButton(
+                label: l10n.editButton,
+                icon: LucideIcons.pencil,
+                size: AppButtonSize.small,
+                variant: AppButtonVariant.gray,
+                expand: false,
+                onPressed: onEdit,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Odznaka aktywnego szablonu: akcent na tle akcentu 18%. Stan, nie przycisk.
+class _ActiveBadge extends StatelessWidget {
+  const _ActiveBadge({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = AppColor.primary;
+    return Container(
+      constraints: const BoxConstraints(minHeight: 34),
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: ShapeDecoration(
+        color: accent.withValues(alpha: 0.18),
+        shape: const StadiumBorder(),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 6,
+        children: [
+          Icon(LucideIcons.check, size: 16, color: accent),
+          Text(
+            label,
+            style: AppTextStyle.subheadlineEmphasized.copyWith(color: accent),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Pigułka „Szablony" nad listą zajęć (makieta 2c): 30 pt, pole dotyku 44 pt.
+/// Tekst i ikona w akcencie w ciemnym motywie, w kolorze tekstu w jasnym —
+/// niebieski na jasnoszarym nie trzyma kontrastu 4,5:1.
+class PlanTemplatesButton extends StatelessWidget {
+  const PlanTemplatesButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final color = isDark ? AppColor.primary : AppColor.onBackground;
+    void open() => Navigator.push(context, PlanTemplatesPage.route());
+    return AppTapTarget(
+      onTap: open,
+      child: Semantics(
+        button: true,
+        child: AppPressable(
+          color: AppColor.fillTertiary,
+          shape: const StadiumBorder(),
+          onTap: open,
+          child: Container(
+            height: 30,
+            padding: const EdgeInsets.fromLTRB(10, 0, 12, 0),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 6,
+              children: [
+                Icon(LucideIcons.copy, size: 14, color: color),
+                Text(
+                  l10n.templatesButton,
+                  style: AppTextStyle.footnoteEmphasized.copyWith(color: color),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

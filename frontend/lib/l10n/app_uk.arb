@@ -261,5 +261,17 @@
   "myNotesInPlan": "У розкладі",
   "myNotesOutsidePlan": "Поза розкладом",
   "myNotesFooter": "Нотатки зберігаються лише на цьому телефоні. Після видалення застосунку вони зникнуть.",
-  "myNotesEmpty": "У вас ще немає нотаток"
+  "myNotesEmpty": "У вас ще немає нотаток",
+  "templatesButton": "Шаблони",
+  "templatesTitle": "Шаблони розкладу",
+  "templatesIntro": "Перемикайтеся між збереженими розкладами",
+  "templateRoleStudent": "Студент",
+  "templateRoleLecturer": "Викладач",
+  "templateStudentName": "{course} · {year} курс",
+  "templateActive": "Активний",
+  "templateUse": "Використати",
+  "templateAdd": "Додати шаблон",
+  "templateDelete": "Видалити шаблон",
+  "templateDeleteTitle": "Видалити шаблон?",
+  "templateDeleteMessage": "«{name}» зникне зі списку. Ви завжди можете додати цей розклад знову."
 }

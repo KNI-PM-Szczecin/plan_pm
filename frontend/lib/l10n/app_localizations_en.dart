@@ -703,4 +703,44 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get myNotesEmpty => 'You don\'t have any notes yet';
+
+  @override
+  String get templatesButton => 'Templates';
+
+  @override
+  String get templatesTitle => 'Plan templates';
+
+  @override
+  String get templatesIntro => 'Switch between your saved plans';
+
+  @override
+  String get templateRoleStudent => 'Student';
+
+  @override
+  String get templateRoleLecturer => 'Lecturer';
+
+  @override
+  String templateStudentName(String course, int year) {
+    return '$course · year $year';
+  }
+
+  @override
+  String get templateActive => 'Active';
+
+  @override
+  String get templateUse => 'Use';
+
+  @override
+  String get templateAdd => 'Add template';
+
+  @override
+  String get templateDelete => 'Delete template';
+
+  @override
+  String get templateDeleteTitle => 'Delete template?';
+
+  @override
+  String templateDeleteMessage(String name) {
+    return '“$name” will be removed from the list. You can always add this plan again.';
+  }
 }
