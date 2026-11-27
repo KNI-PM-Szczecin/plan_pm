@@ -518,12 +518,20 @@ każdy w `catchError` — porażka jednego nie blokuje drugiego. `DRY_RUN` ustaw
 `upload_to_*`; tak puszcza się pierwszy build na nowej maszynie, bo store'y nie
 przyjmą dwa razy tego samego numeru builda.
 
-**GitHub release z APK:** po uploadzie na Play lane pobiera universal APK
-wygenerowane przez Google (`download_play_apk` w Android Fastfile) i job
+**Trzy lane'y:** `ios deploy` wysyła iOS, `android deploy` wysyła AAB do Play,
+a `android github` pobiera i publikuje APK niezależnie od uploadu do sklepów.
+W Jenkinsie `DEPLOY_GITHUB` pozwala uruchomić tylko publikację istniejącej wersji.
+
+**GitHub release z APK:** osobny lane pobiera universal APK
+wygenerowane przez Google (`download_play_apk` w Android Fastfile), sprawdza
+brak ochrony instalatora/licencji Play, podpis i kompletność paczki, a job
 publikuje je jako release `vX.Y.Z` (credential `planpm-github-token`). Celowo
 nie lokalny `flutter build apk`: Play App Signing podpisuje apkę kluczem
 Google, więc APK z kluczem uploadowym nie instaluje się na wersję ze sklepu.
 Porażka etapu = `UNSTABLE`, nie `FAILURE`.
+Przed nowym wydaniem APK do sideloadingu wyłącz wymóg instalacji z Google Play
+w ustawieniach automatycznej ochrony Play Console. Chroniony APK jest usuwany
+i nie trafia do release. Samo wyłączenie ustawienia nie naprawia starego pliku.
 
 ### Workflow checks (GitHub Actions — zostały tylko bramki PR)
 
