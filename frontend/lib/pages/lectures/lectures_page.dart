@@ -176,11 +176,7 @@ class _LecturesPageState extends State<LecturesPage> {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 8,
           children: [
-            // Wejście do szablonów także w dniu bez zajęć.
-            const _ListHeader(),
             AppStateCard(
               color: AppColor.surfaceSecondary,
               icon: LucideIcons.calendarX,
@@ -256,32 +252,30 @@ class _LecturesPageState extends State<LecturesPage> {
 
 /// Wiersz nad listą zajęć: licznik (jak nagłówek [AppSection] — wersaliki na
 /// iOS, zdanie w akcencie na Androidzie) i po prawej pigułka „Szablony".
+/// W dniu bez zajęć go nie ma — sama pigułka nad pustym stanem wyglądała
+/// na zgubioną; do szablonów wchodzi się z dnia z zajęciami.
 class _ListHeader extends StatelessWidget {
-  const _ListHeader({this.count});
+  const _ListHeader({required this.count});
 
-  /// `null` w dniu bez zajęć — zostaje sama pigułka.
-  final String? count;
+  final String count;
 
   @override
   Widget build(BuildContext context) {
-    final count = this.count;
     return Padding(
       padding: const EdgeInsets.only(left: 16),
       child: Row(
         children: [
           Expanded(
-            child: count == null
-                ? const SizedBox.shrink()
-                : Text(
-                    isApplePlatform ? count.toUpperCase() : count,
-                    style: isApplePlatform
-                        ? AppTextStyle.footnote.copyWith(
-                            color: AppColor.labelSecondary,
-                          )
-                        : AppTextStyle.footnoteEmphasized.copyWith(
-                            color: AppColor.primary,
-                          ),
-                  ),
+            child: Text(
+              isApplePlatform ? count.toUpperCase() : count,
+              style: isApplePlatform
+                  ? AppTextStyle.footnote.copyWith(
+                      color: AppColor.labelSecondary,
+                    )
+                  : AppTextStyle.footnoteEmphasized.copyWith(
+                      color: AppColor.primary,
+                    ),
+            ),
           ),
           const PlanTemplatesButton(),
         ],
