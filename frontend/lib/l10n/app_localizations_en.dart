@@ -636,4 +636,55 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get classTypeOther => 'Other class';
+
+  @override
+  String get cancelAction => 'Cancel';
+
+  @override
+  String get deleteAction => 'Delete';
+
+  @override
+  String get noteMyNote => 'My note';
+
+  @override
+  String get noteAdd => 'Add note';
+
+  @override
+  String get noteEditorTitle => 'Note';
+
+  @override
+  String get noteEditorHint =>
+      'E.g. test date, what to bring, consultation room';
+
+  @override
+  String get noteEditorFieldLabel => 'Note text';
+
+  @override
+  String noteEditorCounter(int count, int max) {
+    return '$count / $max';
+  }
+
+  @override
+  String get noteDelete => 'Delete note';
+
+  @override
+  String get noteDeleteTitle => 'Delete note?';
+
+  @override
+  String noteDeleteMessage(String subject, String type) {
+    return 'The note for $subject ($type) will be deleted. This can\'t be undone.';
+  }
+
+  @override
+  String get noteDiscardTitle => 'Discard changes?';
+
+  @override
+  String get noteDiscardMessage =>
+      'You have unsaved changes in this note. If you close the sheet, they\'ll be lost.';
+
+  @override
+  String get noteDiscardConfirm => 'Discard changes';
+
+  @override
+  String get noteKeepEditing => 'Keep editing';
 }

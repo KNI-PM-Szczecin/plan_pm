@@ -241,5 +241,20 @@
   "classTypeLabs": "Laboratory",
   "classTypeProject": "Project",
   "classTypeSimulator": "Simulator",
-  "classTypeOther": "Other class"
+  "classTypeOther": "Other class",
+  "cancelAction": "Cancel",
+  "deleteAction": "Delete",
+  "noteMyNote": "My note",
+  "noteAdd": "Add note",
+  "noteEditorTitle": "Note",
+  "noteEditorHint": "E.g. test date, what to bring, consultation room",
+  "noteEditorFieldLabel": "Note text",
+  "noteEditorCounter": "{count} / {max}",
+  "noteDelete": "Delete note",
+  "noteDeleteTitle": "Delete note?",
+  "noteDeleteMessage": "The note for {subject} ({type}) will be deleted. This can't be undone.",
+  "noteDiscardTitle": "Discard changes?",
+  "noteDiscardMessage": "You have unsaved changes in this note. If you close the sheet, they'll be lost.",
+  "noteDiscardConfirm": "Discard changes",
+  "noteKeepEditing": "Keep editing"
 }

@@ -633,4 +633,55 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get classTypeOther => 'Inne zajęcia';
+
+  @override
+  String get cancelAction => 'Anuluj';
+
+  @override
+  String get deleteAction => 'Usuń';
+
+  @override
+  String get noteMyNote => 'Moja notatka';
+
+  @override
+  String get noteAdd => 'Dodaj notatkę';
+
+  @override
+  String get noteEditorTitle => 'Notatka';
+
+  @override
+  String get noteEditorHint =>
+      'Np. termin kolokwium, co przynieść, numer sali do konsultacji';
+
+  @override
+  String get noteEditorFieldLabel => 'Treść notatki';
+
+  @override
+  String noteEditorCounter(int count, int max) {
+    return '$count / $max';
+  }
+
+  @override
+  String get noteDelete => 'Usuń notatkę';
+
+  @override
+  String get noteDeleteTitle => 'Usunąć notatkę?';
+
+  @override
+  String noteDeleteMessage(String subject, String type) {
+    return 'Notatka do przedmiotu $subject ($type) zostanie usunięta. Tego nie da się cofnąć.';
+  }
+
+  @override
+  String get noteDiscardTitle => 'Odrzucić zmiany?';
+
+  @override
+  String get noteDiscardMessage =>
+      'Masz niezapisane zmiany w tej notatce. Jeśli zamkniesz arkusz, przepadną.';
+
+  @override
+  String get noteDiscardConfirm => 'Odrzuć zmiany';
+
+  @override
+  String get noteKeepEditing => 'Edytuj dalej';
 }

@@ -642,4 +642,55 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get classTypeOther => 'Інше заняття';
+
+  @override
+  String get cancelAction => 'Скасувати';
+
+  @override
+  String get deleteAction => 'Видалити';
+
+  @override
+  String get noteMyNote => 'Моя нотатка';
+
+  @override
+  String get noteAdd => 'Додати нотатку';
+
+  @override
+  String get noteEditorTitle => 'Нотатка';
+
+  @override
+  String get noteEditorHint =>
+      'Напр. дата колоквіуму, що принести, аудиторія для консультацій';
+
+  @override
+  String get noteEditorFieldLabel => 'Текст нотатки';
+
+  @override
+  String noteEditorCounter(int count, int max) {
+    return '$count / $max';
+  }
+
+  @override
+  String get noteDelete => 'Видалити нотатку';
+
+  @override
+  String get noteDeleteTitle => 'Видалити нотатку?';
+
+  @override
+  String noteDeleteMessage(String subject, String type) {
+    return 'Нотатку до предмета $subject ($type) буде видалено. Цю дію не можна скасувати.';
+  }
+
+  @override
+  String get noteDiscardTitle => 'Відхилити зміни?';
+
+  @override
+  String get noteDiscardMessage =>
+      'У цій нотатці є незбережені зміни. Якщо закрити вікно, вони зникнуть.';
+
+  @override
+  String get noteDiscardConfirm => 'Відхилити зміни';
+
+  @override
+  String get noteKeepEditing => 'Редагувати далі';
 }

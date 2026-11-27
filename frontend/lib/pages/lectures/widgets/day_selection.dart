@@ -12,7 +12,7 @@ import 'package:plan_pm/global/theme/typography.dart';
 import 'package:plan_pm/global/utils/extensions.dart';
 import 'package:plan_pm/global/notifiers/notifiers.dart';
 import 'package:plan_pm/global/widgets/app_pressable.dart';
-import 'package:plan_pm/global/widgets/app_tap_target.dart';
+import 'package:plan_pm/global/widgets/app_circle_button.dart';
 import 'package:plan_pm/pages/lectures/utils/lecture_utils.dart';
 import 'package:plan_pm/pages/lectures/utils/lectures_date_controller.dart';
 import 'package:plan_pm/l10n/app_localizations.dart';
@@ -159,62 +159,32 @@ class WeekButtons extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    // Pola dotyku 44 pt stykają się, więc między widocznymi kółkami 36 pt
-    // zostaje 8 pt, jak w makiecie.
+    // Pola dotyku 44 pt ([AppCircleButton] < 44 pt) stykają się, więc między
+    // widocznymi kółkami 36 pt zostaje 8 pt, jak w makiecie.
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _WeekButton(
+        AppCircleButton(
           icon: LucideIcons.chevronLeft,
           label: l10n.previousWeek,
+          size: 36,
+          iconColor: AppColor.primary,
           onTap: () {
             HapticFeedback.selectionClick();
             controller.previousWeek();
           },
         ),
-        _WeekButton(
+        AppCircleButton(
           icon: LucideIcons.chevronRight,
           label: l10n.nextWeek,
+          size: 36,
+          iconColor: AppColor.primary,
           onTap: () {
             HapticFeedback.selectionClick();
             controller.nextWeek();
           },
         ),
       ],
-    );
-  }
-}
-
-/// Okrągły przycisk tygodnia: szare tło, chevron w akcencie. Widać 36 pt,
-/// pole dotyku ma 44 pt ([AppTapTarget]).
-class _WeekButton extends StatelessWidget {
-  const _WeekButton({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppTapTarget(
-      onTap: onTap,
-      child: Semantics(
-        button: true,
-        label: label,
-        child: AppPressable(
-          color: AppColor.fillTertiary,
-          shape: const CircleBorder(),
-          onTap: onTap,
-          child: SizedBox.square(
-            dimension: 36,
-            child: Icon(icon, size: 20, color: AppColor.primary),
-          ),
-        ),
-      ),
     );
   }
 }

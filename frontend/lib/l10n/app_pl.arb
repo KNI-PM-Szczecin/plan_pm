@@ -659,5 +659,81 @@
   "classTypeOther": "Inne zajęcia",
   "@classTypeOther": {
     "description": "Class type when the group code has no known letter."
+  },
+  "cancelAction": "Anuluj",
+  "@cancelAction": {
+    "description": "Generic cancel action (alerts, sheet close button)."
+  },
+  "deleteAction": "Usuń",
+  "@deleteAction": {
+    "description": "Generic destructive confirm button in delete alerts."
+  },
+  "noteMyNote": "Moja notatka",
+  "@noteMyNote": {
+    "description": "lecture.dart - Label of the user's own note box on the expanded class card."
+  },
+  "noteAdd": "Dodaj notatkę",
+  "@noteAdd": {
+    "description": "lecture.dart - Button on the expanded card that opens the note editor."
+  },
+  "noteEditorTitle": "Notatka",
+  "@noteEditorTitle": {
+    "description": "note_editor_sheet.dart - Title of the note editor sheet."
+  },
+  "noteEditorHint": "Np. termin kolokwium, co przynieść, numer sali do konsultacji",
+  "@noteEditorHint": {
+    "description": "note_editor_sheet.dart - Placeholder of the note text field."
+  },
+  "noteEditorFieldLabel": "Treść notatki",
+  "@noteEditorFieldLabel": {
+    "description": "note_editor_sheet.dart - Screen reader label of the note text field."
+  },
+  "noteEditorCounter": "{count} / {max}",
+  "@noteEditorCounter": {
+    "description": "note_editor_sheet.dart - Character counter under the note field.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "noteDelete": "Usuń notatkę",
+  "@noteDelete": {
+    "description": "note_editor_sheet.dart - Red text button at the bottom of the editor (existing notes only)."
+  },
+  "noteDeleteTitle": "Usunąć notatkę?",
+  "@noteDeleteTitle": {
+    "description": "Alert title before deleting a note."
+  },
+  "noteDeleteMessage": "Notatka do przedmiotu {subject} ({type}) zostanie usunięta. Tego nie da się cofnąć.",
+  "@noteDeleteMessage": {
+    "description": "Alert message before deleting a note; type is the class type, e.g. Laboratorium.",
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      },
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "noteDiscardTitle": "Odrzucić zmiany?",
+  "@noteDiscardTitle": {
+    "description": "Alert title when closing the note editor with unsaved changes."
+  },
+  "noteDiscardMessage": "Masz niezapisane zmiany w tej notatce. Jeśli zamkniesz arkusz, przepadną.",
+  "@noteDiscardMessage": {
+    "description": "Alert message when closing the note editor with unsaved changes."
+  },
+  "noteDiscardConfirm": "Odrzuć zmiany",
+  "@noteDiscardConfirm": {
+    "description": "Destructive button of the discard-changes alert."
+  },
+  "noteKeepEditing": "Edytuj dalej",
+  "@noteKeepEditing": {
+    "description": "Second button of the discard-changes alert; returns to the editor."
   }
 }

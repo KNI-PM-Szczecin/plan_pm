@@ -4,6 +4,7 @@
 // przezroczystości — pole trzyma kontrast ≥ 4,5:1 także na jasnych gradientach.
 import 'package:flutter/material.dart';
 import 'package:plan_pm/global/theme/typography.dart';
+import 'package:plan_pm/global/widgets/app_pressable.dart';
 
 class LectureInfoBox extends StatelessWidget {
   const LectureInfoBox({
@@ -12,6 +13,7 @@ class LectureInfoBox extends StatelessWidget {
     required this.textColor,
     required this.title,
     this.trailing,
+    this.onTap,
     required this.children,
   });
 
@@ -23,16 +25,18 @@ class LectureInfoBox extends StatelessWidget {
 
   /// Akcja po prawej w nagłówku pola (np. „Edytuj").
   final Widget? trailing;
+
+  /// Całe pole jako jeden przycisk (np. „Moja notatka" otwiera edytor).
+  final VoidCallback? onTap;
   final List<Widget> children;
+
+  static const ShapeBorder shape = RoundedSuperellipseBorder(
+    borderRadius: BorderRadius.all(Radius.circular(16)),
+  );
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Padding(
+    final content = Padding(
         padding: const EdgeInsets.only(bottom: 4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -57,7 +61,16 @@ class LectureInfoBox extends StatelessWidget {
             ...children,
           ],
         ),
-      ),
+      );
+    if (onTap == null) {
+      return DecoratedBox(
+        decoration: ShapeDecoration(color: color, shape: shape),
+        child: content,
+      );
+    }
+    return Semantics(
+      button: true,
+      child: AppPressable(color: color, shape: shape, onTap: onTap, child: content),
     );
   }
 }

@@ -9,6 +9,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:plan_pm/global/models/app_mode.dart';
+import 'package:plan_pm/global/models/lecture_note.dart';
+import 'package:plan_pm/global/widgets/app_pressable.dart';
+import 'package:plan_pm/pages/notes/note_editor_sheet.dart';
 import 'package:plan_pm/global/theme/colors.dart';
 import 'package:plan_pm/global/theme/typography.dart';
 import 'package:plan_pm/global/utils/rooms.dart';
@@ -77,9 +80,24 @@ class _LectureState extends State<Lecture> {
   CanceledReason? canceledReason;
   bool get isCanceledOrRector => canceledReason != null || kDebugRectorHours;
 
+  /// Para przedmiot + typ zajęć, do której przypięta jest notatka usera.
+  GroupKind get _classType => classTypeOf(widget.group);
+  String get _noteKey => lectureNoteKey(widget.name, _classType);
+
+  // Zapis/usunięcie notatki odświeża od razu każdą widoczną kartę.
+  void _onNotesChanged() => setState(() {});
+
+  void _openNoteEditor(Gradient dot) => showNoteEditor(
+    context,
+    subject: widget.name,
+    classType: _classType,
+    dot: dot,
+  );
+
   @override
   void initState() {
     super.initState();
+    lectureNotesNotifier.addListener(_onNotesChanged);
     _determineStatus();
 
     if (widget.isProgressable && !isCanceledOrRector) {
@@ -115,6 +133,7 @@ class _LectureState extends State<Lecture> {
 
   @override
   void dispose() {
+    lectureNotesNotifier.removeListener(_onNotesChanged);
     _timer?.cancel();
     super.dispose();
   }
@@ -187,6 +206,10 @@ class _LectureState extends State<Lecture> {
     // ≥ 4,6:1 na każdym gradiencie (test: lecture_contrast_test.dart).
     final Color detailsBoxColor = lectureBoxColor(darkText: darkText);
     final String? remark = normalizeRemark(widget.notes);
+    final LectureNote? note = lectureNotesNotifier.noteFor(_noteKey);
+    // Kropka przy nazwie przedmiotu w edytorze — kolor tej karty.
+    final Gradient noteDot =
+        cardGradient ?? LinearGradient(colors: [cardColor!, cardColor]);
 
     // Kilka sal (zajęcia w jednej z nich) — patrz [splitRooms].
     final List<String> rooms = splitRooms(widget.location);
@@ -432,6 +455,14 @@ class _LectureState extends State<Lecture> {
                                   ],
                                 ),
                               ],
+                              // Pasek notatki usera: pierwsza linia treści.
+                              // Część górnej sekcji — tap rozwija kartę.
+                              if (note != null)
+                                _NoteBar(
+                                  text: note.text,
+                                  color: detailsBoxColor,
+                                  textColor: textColor,
+                                ),
                             ],
                           ),
                         ),
@@ -580,6 +611,79 @@ class _LectureState extends State<Lecture> {
                                       ),
                                     ],
                                   ),
+                                  const SizedBox(height: 8),
+                                  // Notatka usera: pole „Moja notatka" albo
+                                  // „Dodaj notatkę" — oba otwierają edytor
+                                  // i nie zwijają karty.
+                                  if (note != null)
+                                    LectureInfoBox(
+                                      color: detailsBoxColor,
+                                      textColor: textColor,
+                                      title: l10n.noteMyNote,
+                                      onTap: () => _openNoteEditor(noteDot),
+                                      trailing: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        spacing: 5,
+                                        children: [
+                                          Icon(
+                                            LucideIcons.pencil,
+                                            size: 13,
+                                            color: textColor,
+                                          ),
+                                          Text(
+                                            l10n.editButton,
+                                            style: AppTextStyle
+                                                .caption1Emphasized
+                                                .copyWith(color: textColor),
+                                          ),
+                                        ],
+                                      ),
+                                      children: [
+                                        Padding(
+                                          padding: const EdgeInsets.fromLTRB(
+                                            12,
+                                            4,
+                                            12,
+                                            8,
+                                          ),
+                                          child: Text(
+                                            note.text,
+                                            style: AppTextStyle.subheadline
+                                                .copyWith(color: textColor),
+                                          ),
+                                        ),
+                                      ],
+                                    )
+                                  else
+                                    Semantics(
+                                      button: true,
+                                      child: AppPressable(
+                                        color: detailsBoxColor,
+                                        shape: LectureInfoBox.shape,
+                                        onTap: () => _openNoteEditor(noteDot),
+                                        child: SizedBox(
+                                          height: 48,
+                                          child: Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            spacing: 6,
+                                            children: [
+                                              Icon(
+                                                LucideIcons.plus,
+                                                size: 18,
+                                                color: textColor,
+                                              ),
+                                              Text(
+                                                l10n.noteAdd,
+                                                style: AppTextStyle
+                                                    .subheadlineEmphasized
+                                                    .copyWith(color: textColor),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
                                 ],
                               ),
                             )
@@ -676,6 +780,47 @@ class _RemarkIcon extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Pasek notatki na zwiniętej karcie: ikona i pierwsza linia treści,
+/// ucięta wielokropkiem. Tylko na kartach, do których user ma notatkę.
+class _NoteBar extends StatelessWidget {
+  const _NoteBar({
+    required this.text,
+    required this.color,
+    required this.textColor,
+  });
+
+  final String text;
+  final Color color;
+  final Color textColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        spacing: 8,
+        children: [
+          Icon(LucideIcons.notebookPen, size: 16, color: textColor),
+          Expanded(
+            child: Text(
+              // Pierwsza linia — reszta jest w polu „Moja notatka".
+              text.split('\n').first,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyle.footnote.copyWith(color: textColor),
+            ),
+          ),
+        ],
       ),
     );
   }

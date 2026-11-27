@@ -202,6 +202,13 @@ class AppColor {
       ? const Color(0xFFFF383C)
       : const Color(0xFFFF4245);
 
+  /// Czerwony TEKST na jasnym tle (np. „Usuń notatkę"). [systemRed] na
+  /// `#F2F2F7` ma ~3,3:1 — poniżej 4,5:1, więc w jasnym motywie bierzemy
+  /// systemowy wariant o zwiększonym kontraście (#D70015, ~5,2:1).
+  static Color get systemRedText => _brightness == Brightness.light
+      ? const Color(0xFFD70015)
+      : systemRed;
+
   static Color get systemPurple => _brightness == Brightness.light
       ? const Color(0xFFCB30E0)
       : const Color(0xFFDB34F2);

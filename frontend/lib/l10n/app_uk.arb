@@ -241,5 +241,20 @@
   "classTypeLabs": "Лабораторна робота",
   "classTypeProject": "Проєкт",
   "classTypeSimulator": "Симулятор",
-  "classTypeOther": "Інше заняття"
+  "classTypeOther": "Інше заняття",
+  "cancelAction": "Скасувати",
+  "deleteAction": "Видалити",
+  "noteMyNote": "Моя нотатка",
+  "noteAdd": "Додати нотатку",
+  "noteEditorTitle": "Нотатка",
+  "noteEditorHint": "Напр. дата колоквіуму, що принести, аудиторія для консультацій",
+  "noteEditorFieldLabel": "Текст нотатки",
+  "noteEditorCounter": "{count} / {max}",
+  "noteDelete": "Видалити нотатку",
+  "noteDeleteTitle": "Видалити нотатку?",
+  "noteDeleteMessage": "Нотатку до предмета {subject} ({type}) буде видалено. Цю дію не можна скасувати.",
+  "noteDiscardTitle": "Відхилити зміни?",
+  "noteDiscardMessage": "У цій нотатці є незбережені зміни. Якщо закрити вікно, вони зникнуть.",
+  "noteDiscardConfirm": "Відхилити зміни",
+  "noteKeepEditing": "Редагувати далі"
 }

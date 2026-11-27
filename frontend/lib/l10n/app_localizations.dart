@@ -1251,6 +1251,96 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Inne zajęcia'**
   String get classTypeOther;
+
+  /// Generic cancel action (alerts, sheet close button).
+  ///
+  /// In pl, this message translates to:
+  /// **'Anuluj'**
+  String get cancelAction;
+
+  /// Generic destructive confirm button in delete alerts.
+  ///
+  /// In pl, this message translates to:
+  /// **'Usuń'**
+  String get deleteAction;
+
+  /// lecture.dart - Label of the user's own note box on the expanded class card.
+  ///
+  /// In pl, this message translates to:
+  /// **'Moja notatka'**
+  String get noteMyNote;
+
+  /// lecture.dart - Button on the expanded card that opens the note editor.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dodaj notatkę'**
+  String get noteAdd;
+
+  /// note_editor_sheet.dart - Title of the note editor sheet.
+  ///
+  /// In pl, this message translates to:
+  /// **'Notatka'**
+  String get noteEditorTitle;
+
+  /// note_editor_sheet.dart - Placeholder of the note text field.
+  ///
+  /// In pl, this message translates to:
+  /// **'Np. termin kolokwium, co przynieść, numer sali do konsultacji'**
+  String get noteEditorHint;
+
+  /// note_editor_sheet.dart - Screen reader label of the note text field.
+  ///
+  /// In pl, this message translates to:
+  /// **'Treść notatki'**
+  String get noteEditorFieldLabel;
+
+  /// note_editor_sheet.dart - Character counter under the note field.
+  ///
+  /// In pl, this message translates to:
+  /// **'{count} / {max}'**
+  String noteEditorCounter(int count, int max);
+
+  /// note_editor_sheet.dart - Red text button at the bottom of the editor (existing notes only).
+  ///
+  /// In pl, this message translates to:
+  /// **'Usuń notatkę'**
+  String get noteDelete;
+
+  /// Alert title before deleting a note.
+  ///
+  /// In pl, this message translates to:
+  /// **'Usunąć notatkę?'**
+  String get noteDeleteTitle;
+
+  /// Alert message before deleting a note; type is the class type, e.g. Laboratorium.
+  ///
+  /// In pl, this message translates to:
+  /// **'Notatka do przedmiotu {subject} ({type}) zostanie usunięta. Tego nie da się cofnąć.'**
+  String noteDeleteMessage(String subject, String type);
+
+  /// Alert title when closing the note editor with unsaved changes.
+  ///
+  /// In pl, this message translates to:
+  /// **'Odrzucić zmiany?'**
+  String get noteDiscardTitle;
+
+  /// Alert message when closing the note editor with unsaved changes.
+  ///
+  /// In pl, this message translates to:
+  /// **'Masz niezapisane zmiany w tej notatce. Jeśli zamkniesz arkusz, przepadną.'**
+  String get noteDiscardMessage;
+
+  /// Destructive button of the discard-changes alert.
+  ///
+  /// In pl, this message translates to:
+  /// **'Odrzuć zmiany'**
+  String get noteDiscardConfirm;
+
+  /// Second button of the discard-changes alert; returns to the editor.
+  ///
+  /// In pl, this message translates to:
+  /// **'Edytuj dalej'**
+  String get noteKeepEditing;
 }
 
 class _AppLocalizationsDelegate
