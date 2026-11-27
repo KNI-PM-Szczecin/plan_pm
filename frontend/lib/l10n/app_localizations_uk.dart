@@ -216,10 +216,10 @@ class AppLocalizationsUk extends AppLocalizations {
   String get additionalInformation => 'Додаткова інформація';
 
   @override
-  String get notesLabel => 'Нотатки';
+  String get remarksLabel => 'Примітки';
 
   @override
-  String get emptyNotesLabel => 'Пусто';
+  String get remarksEmpty => 'Немає';
 
   @override
   String get rectorHoursBadge => 'Ректорські години';
@@ -459,7 +459,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String durationHoursMinutes(int hours, int minutes) {
-    return '$hoursг $minutesхв';
+    return '$hours год $minutes хв';
   }
 
   @override
@@ -616,4 +616,30 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get couldNotOpenLink => 'Не вдалося відкрити посилання';
+
+  @override
+  String get remarkIconLabel => 'Примітка до заняття';
+
+  @override
+  String groupWithTypeLabel(String type) {
+    return 'Група · $type';
+  }
+
+  @override
+  String get classTypeAuditorium => 'Аудиторія';
+
+  @override
+  String get classTypeClasses => 'Практичне заняття';
+
+  @override
+  String get classTypeLabs => 'Лабораторна робота';
+
+  @override
+  String get classTypeProject => 'Проєкт';
+
+  @override
+  String get classTypeSimulator => 'Симулятор';
+
+  @override
+  String get classTypeOther => 'Інше заняття';
 }

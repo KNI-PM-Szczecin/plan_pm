@@ -65,8 +65,8 @@
   "groupLabel": "Group",
   "lengthLabel": "Duration",
   "additionalInformation": "Additional information",
-  "notesLabel": "Notes",
-  "emptyNotesLabel": "Empty",
+  "remarksLabel": "Remarks",
+  "remarksEmpty": "None",
   "rectorHoursBadge": "Rector's hours",
   "rectorDayBadge": "Rector's day",
   "canceledClassBadge": "Class canceled",
@@ -139,7 +139,7 @@
   "announcementSkip": "Skip",
   "whatsNewTitle": "What's new",
   "whatsNewGotIt": "Got it!",
-  "durationHoursMinutes": "{hours}h {minutes}min",
+  "durationHoursMinutes": "{hours} h {minutes} min",
   "@durationHoursMinutes": {
     "placeholders": {
       "hours": {
@@ -233,5 +233,13 @@
   "noticeFooter": "Unofficial KNI app. The schedule at plany.am.szczecin.pl prevails",
   "aboutDataSourceHeader": "Data source",
   "aboutNoticeRow": "About this unofficial app",
-  "couldNotOpenLink": "Could not open the link"
+  "couldNotOpenLink": "Could not open the link",
+  "remarkIconLabel": "Class remark",
+  "groupWithTypeLabel": "Group · {type}",
+  "classTypeAuditorium": "Auditorium",
+  "classTypeClasses": "Classes",
+  "classTypeLabs": "Laboratory",
+  "classTypeProject": "Project",
+  "classTypeSimulator": "Simulator",
+  "classTypeOther": "Other class"
 }

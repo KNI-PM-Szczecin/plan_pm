@@ -217,4 +217,35 @@ void main() {
       expect(entry.full, 'LO2/PSM/2023/2024 ZS');
     });
   });
+
+  group('classTypeOf — typ zajęć na karcie i w kluczu notatki', () {
+    test('zwykła grupa: litera kodu', () {
+      expect(classTypeOf('L01/WI-S/2024'), GroupKind.labs);
+      expect(classTypeOf('A01/LTZ/2025'), GroupKind.auditorium);
+      expect(classTypeOf('C02/PSM/2023'), GroupKind.classes);
+      expect(classTypeOf('P01/LTZ/2024'), GroupKind.project);
+      expect(classTypeOf('LO2/PSM/2023'), GroupKind.labs);
+    });
+
+    test('obieralna: litera po numerze puli, nigdy elective', () {
+      expect(classTypeOf('P0A04/WIET/2024/2025 ZS'), GroupKind.auditorium);
+      expect(classTypeOf('P0C03B/WIET/2024/2025 ZS'), GroupKind.classes);
+      expect(classTypeOf('P0L04A/WIET/2024/2025 ZS'), GroupKind.labs);
+    });
+
+    test('każda obieralna ze snapshotu produkcji ma typ inny niż „inne"', () {
+      final electives = groupsByPlan.values
+          .expand((groups) => groups)
+          .where((g) => classifyGroup(g) == GroupKind.elective);
+      expect(electives, isNotEmpty);
+      for (final group in electives) {
+        expect(classTypeOf(group), isNot(GroupKind.other), reason: group);
+        expect(classTypeOf(group), isNot(GroupKind.elective), reason: group);
+      }
+    });
+
+    test('scalone grupy wykładowcy: liczy się pierwsza', () {
+      expect(classTypeOf('L01,L02'), GroupKind.labs);
+    });
+  });
 }

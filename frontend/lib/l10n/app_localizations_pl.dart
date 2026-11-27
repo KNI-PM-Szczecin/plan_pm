@@ -208,10 +208,10 @@ class AppLocalizationsPl extends AppLocalizations {
   String get additionalInformation => 'Informacje dodatkowe';
 
   @override
-  String get notesLabel => 'Notatki';
+  String get remarksLabel => 'Uwagi';
 
   @override
-  String get emptyNotesLabel => 'Puste';
+  String get remarksEmpty => 'Brak';
 
   @override
   String get rectorHoursBadge => 'Godziny rektorskie';
@@ -449,7 +449,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String durationHoursMinutes(int hours, int minutes) {
-    return '${hours}h ${minutes}min';
+    return '$hours h $minutes min';
   }
 
   @override
@@ -607,4 +607,30 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get couldNotOpenLink => 'Nie udało się otworzyć linku';
+
+  @override
+  String get remarkIconLabel => 'Uwaga do zajęć';
+
+  @override
+  String groupWithTypeLabel(String type) {
+    return 'Grupa · $type';
+  }
+
+  @override
+  String get classTypeAuditorium => 'Audytorium';
+
+  @override
+  String get classTypeClasses => 'Ćwiczenia';
+
+  @override
+  String get classTypeLabs => 'Laboratorium';
+
+  @override
+  String get classTypeProject => 'Projekt';
+
+  @override
+  String get classTypeSimulator => 'Symulator';
+
+  @override
+  String get classTypeOther => 'Inne zajęcia';
 }

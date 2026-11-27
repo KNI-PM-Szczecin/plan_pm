@@ -11,11 +11,11 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:plan_pm/global/models/app_mode.dart';
 import 'package:plan_pm/global/theme/colors.dart';
 import 'package:plan_pm/global/theme/typography.dart';
-import 'package:plan_pm/global/utils/platform.dart';
 import 'package:plan_pm/global/utils/rooms.dart';
 import 'package:plan_pm/global/notifiers/notifiers.dart';
 import 'package:plan_pm/pages/lectures/utils/lecture_utils.dart';
 import 'package:plan_pm/pages/lectures/widgets/description_item.dart';
+import 'package:plan_pm/service/group_categories.dart';
 import 'package:plan_pm/l10n/app_localizations.dart';
 import 'package:plan_pm/pages/lectures/utils/diagonal_stripes_painter.dart';
 import 'package:plan_pm/pages/lectures/utils/canceled_reason.dart';
@@ -177,14 +177,16 @@ class _LectureState extends State<Lecture> {
     // Kolory pochodne od koloru tekstu — na pastelu (ciemny tekst) ciemnieją
     // razem z nim, zamiast zostawać białe na jasnym tle.
     final bool darkText = textColor.computeLuminance() < 0.5;
-    final Color secondaryTextColor = textColor.withValues(alpha: 0.7);
     final Color separatorColor = textColor.withValues(alpha: 0.2);
     final Color trackColor = darkText
         ? Colors.black.withValues(alpha: 0.12)
         : Colors.white.withValues(alpha: 0.25);
-    final Color detailsBoxColor = darkText
-        ? Colors.white.withValues(alpha: 0.45)
-        : Colors.black.withValues(alpha: 0.28);
+    // Ciemne pola (szczegóły, notatka) — 45%, nie 40% z makiety: przy 40%
+    // biały tekst na najjaśniejszych gradientach (miętowy, żółty; na iOS
+    // gradient ma 90% krycia na jasnym tle) spadał do 4,0:1. 45% trzyma
+    // ≥ 4,6:1 na każdym gradiencie (test: lecture_contrast_test.dart).
+    final Color detailsBoxColor = lectureBoxColor(darkText: darkText);
+    final String? remark = normalizeRemark(widget.notes);
 
     // Kilka sal (zajęcia w jednej z nich) — patrz [splitRooms].
     final List<String> rooms = splitRooms(widget.location);
@@ -213,9 +215,6 @@ class _LectureState extends State<Lecture> {
       }
     }
 
-    // Stała grubość — trwające zajęcia wyróżnia pasek postępu. Pogrubianie
-    // poszerzało tekst i potrafiło przerzucić tytuł do nowej linii.
-    const FontWeight titleWeight = FontWeight.bold;
     const FontWeight subTextWeight = FontWeight.normal;
 
     final bool isIOS = defaultTargetPlatform == TargetPlatform.iOS;
@@ -263,15 +262,20 @@ class _LectureState extends State<Lecture> {
               ),
             Material(
               color: Colors.transparent,
-              child: InkWell(
-                radius: 300.0,
-                onTap: switchExpanded,
-                splashColor: Colors.white.withValues(alpha: 0.2),
-                highlightColor: Colors.white.withValues(alpha: 0.08),
-                child: Column(
-                  children: [
-                    // Górna część — tytuł, godzina, sala + opcjonalny pasek postępu
-                    Stack(
+              child: Column(
+                children: [
+                  // Górna część — tytuł, godzina, sala + opcjonalny pasek
+                  // postępu. Tylko ona rozwija/zwija kartę: w rozwiniętej
+                  // części są własne przyciski (notatka).
+                  Semantics(
+                    button: true,
+                    expanded: expanded,
+                    child: InkWell(
+                    radius: 300.0,
+                    onTap: switchExpanded,
+                    splashColor: Colors.white.withValues(alpha: 0.2),
+                    highlightColor: Colors.white.withValues(alpha: 0.08),
+                    child: Stack(
                       children: [
                         Padding(
                           padding: const EdgeInsets.all(16.0),
@@ -316,19 +320,17 @@ class _LectureState extends State<Lecture> {
                                     ),
                                   ),
                                 ),
-                              // Wiersz: nazwa zajęć + strzałka rozwijania
+                              // Wiersz: nazwa zajęć, ikona uwagi (tylko gdy
+                              // plan uczelni ma uwagę) i strzałka rozwijania.
                               Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                spacing: 8,
                                 children: [
                                   Expanded(
                                     child: Text(
                                       widget.name,
                                       style: AppTextStyle.title3Emphasized.copyWith(
-                                        fontWeight: titleWeight,
-                                        // Automatycznie przyjmie biały dla zwykłych, a szarawy dla rektorskich
                                         color: textColor,
-                                        // Tylko to wymaga warunku:
                                         decoration: isCanceledOrRector
                                             ? TextDecoration.lineThrough
                                             : null,
@@ -337,15 +339,23 @@ class _LectureState extends State<Lecture> {
                                       ),
                                     ),
                                   ),
-                                  AnimatedRotation(
-                                    turns: expanded ? 0.5 : 0.0,
-                                    duration: _expandDuration,
-                                    curve: _expandCurve,
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(8.0),
+                                  if (remark != null)
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 3),
+                                      child: _RemarkIcon(
+                                        color: textColor,
+                                        label: l10n.remarkIconLabel,
+                                      ),
+                                    ),
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 4),
+                                    child: AnimatedRotation(
+                                      turns: expanded ? 0.5 : 0.0,
+                                      duration: _expandDuration,
+                                      curve: _expandCurve,
                                       child: Icon(
                                         LucideIcons.chevronDown,
-                                        size: 20,
+                                        size: 16,
                                         color: textColor,
                                       ),
                                     ),
@@ -358,46 +368,29 @@ class _LectureState extends State<Lecture> {
                               // schodzi do własnego wiersza jako pastylki —
                               // jeden ciąg „A,B,C,D" zawijał się na trzy
                               // linijki i zlewał z godziną.
-                              Row(
-                                spacing: 5,
+                              // Pary ikona + tekst co 16 pt; przy długiej
+                              // nazwie sali wiersz się zawija.
+                              Wrap(
+                                spacing: 16,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
-                                  Icon(
-                                    LucideIcons.clock,
-                                    size: 16,
+                                  _MetaItem(
+                                    icon: LucideIcons.clock,
                                     color: textColor,
-                                  ),
-                                  Text(
-                                    "${widget.timeFrom}–${widget.timeTo}",
+                                    text: "${widget.timeFrom}–${widget.timeTo}",
                                     // Cyfry o stałej szerokości — godziny
                                     // kolejnych kart równają się w pionie.
-                                    style: AppTextStyle.subheadline.copyWith(
-                                      color: textColor,
-                                      fontWeight: subTextWeight,
-                                      fontFeatures: const [
-                                        FontFeature.tabularFigures(),
-                                      ],
-                                    ),
+                                    tabularFigures: true,
                                   ),
-                                  if (rooms.length <= 1) ...[
-                                    const SizedBox(width: 5),
-                                    Icon(
-                                      LucideIcons.mapPin,
-                                      size: 16,
+                                  if (rooms.length <= 1)
+                                    _MetaItem(
+                                      icon: LucideIcons.mapPin,
                                       color: textColor,
+                                      text: rooms.isEmpty
+                                          ? l10n.roomNaN
+                                          : rooms.first,
                                     ),
-                                    Expanded(
-                                      child: Text(
-                                        rooms.isEmpty
-                                            ? l10n.roomNaN
-                                            : rooms.first,
-                                        style: AppTextStyle.subheadline
-                                            .copyWith(
-                                              color: textColor,
-                                              fontWeight: subTextWeight,
-                                            ),
-                                      ),
-                                    ),
-                                  ],
                                 ],
                               ),
                               if (rooms.length > 1) ...[
@@ -478,156 +471,121 @@ class _LectureState extends State<Lecture> {
                           ),
                       ],
                     ),
+                    ),
+                  ),
                     // Rozwijana sekcja szczegółów
                     AnimatedSize(
                       duration: _expandDuration,
                       curve: _expandCurve,
                       child: expanded
                           ? Padding(
-                              padding: const EdgeInsets.only(
-                                bottom: 12,
-                                left: 12,
-                                right: 12,
-                              ),
+                              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                               child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  Divider(color: separatorColor),
-                                  const SizedBox(height: 2),
-                                  // left: 4 wyrównuje ikonę do lewej krawędzi górnej sekcji (padding 16 vs 12)
+                                  Container(
+                                    height: 1,
+                                    margin: const EdgeInsets.only(bottom: 10),
+                                    color: separatorColor,
+                                  ),
+                                  // left: 4 wyrównuje ikonę z górną częścią
+                                  // karty (padding 16 vs 12).
                                   Padding(
                                     padding: const EdgeInsets.only(left: 4),
-                                    child: Row(
-                                      spacing: 5,
-                                      children: [
-                                        Icon(
-                                          LucideIcons.calendar,
-                                          size: 16,
-                                          color: textColor,
-                                        ),
-                                        Text(
+                                    child: _MetaItem(
+                                      icon: LucideIcons.calendar,
+                                      color: textColor,
+                                      text:
                                           "${l10n.lengthLabel}: ${formatDuration(widget.duration, l10n)}",
-                                          style: AppTextStyle.subheadline.copyWith(
-                                            color: textColor,
-                                            fontWeight: subTextWeight,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  LectureInfoBox(
+                                    color: detailsBoxColor,
+                                    textColor: textColor,
+                                    title: l10n.additionalInformation,
+                                    children: [
+                                      if (AppModeManager.current ==
+                                          AppMode.lecturer) ...[
+                                        DescriptionItem(
+                                          icon: LucideIcons.users,
+                                          color: AppColor.systemGreen,
+                                          textColor: textColor,
+                                          name: l10n.groupWithTypeLabel(
+                                            classTypeLabel(
+                                              classTypeOf(widget.group),
+                                              l10n,
+                                            ),
                                           ),
+                                          content: longToShort(widget.group),
+                                        ),
+                                        if (widget.year != null)
+                                          DescriptionItem(
+                                            icon: LucideIcons.graduationCap,
+                                            color: AppColor.systemBlue,
+                                            textColor: textColor,
+                                            name: l10n.yearLabel,
+                                            content: l10n.studyYear(
+                                              widget.year!,
+                                            ),
+                                          ),
+                                        if (widget.degreeLevel != null)
+                                          DescriptionItem(
+                                            icon: LucideIcons.award,
+                                            color: AppColor.systemOrange,
+                                            textColor: textColor,
+                                            name: l10n.degreeLevelLabel,
+                                            content: widget.degreeLevel!,
+                                          ),
+                                        if (widget.programName != null)
+                                          DescriptionItem(
+                                            icon: LucideIcons.bookOpen,
+                                            color: AppColor.systemPurple,
+                                            textColor: textColor,
+                                            name: l10n.fieldLabel,
+                                            content: widget.programName!,
+                                          ),
+                                      ] else ...[
+                                        DescriptionItem(
+                                          icon: LucideIcons.user,
+                                          color: AppColor.systemBlue,
+                                          textColor: textColor,
+                                          name: l10n.professorLabel,
+                                          content:
+                                              widget.professor ??
+                                              l10n.professorNaN,
+                                        ),
+                                        DescriptionItem(
+                                          icon: LucideIcons.users,
+                                          color: AppColor.systemGreen,
+                                          textColor: textColor,
+                                          name: l10n.groupWithTypeLabel(
+                                            classTypeLabel(
+                                              classTypeOf(widget.group),
+                                              l10n,
+                                            ),
+                                          ),
+                                          content: longToShort(widget.group),
                                         ),
                                       ],
-                                    ),
-                                  ),
-                                  const SizedBox(height: 14),
-                                  // Nagłówek sekcji dodatkowych szczegółów
-                                  Padding(
-                                    padding: const EdgeInsets.only(left: 4),
-                                    // Typografia jak nagłówek [AppSection]:
-                                    // wersaliki na iOS, zdanie na Androidzie.
-                                    child: Text(
-                                      isApplePlatform
-                                          ? l10n.additionalInformation
-                                                .toUpperCase()
-                                          : l10n.additionalInformation,
-                                      style:
-                                          (isApplePlatform
-                                                  ? AppTextStyle.footnote
-                                                  : AppTextStyle
-                                                        .footnoteEmphasized)
-                                              .copyWith(
-                                                color: secondaryTextColor,
-                                              ),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  // Ramka z pozostałymi szczegółami zajęcia
-                                  Container(
-                                    decoration: BoxDecoration(
-                                      color: detailsBoxColor,
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    child:
-                                        AppModeManager.current ==
-                                            AppMode.lecturer
-                                        ? Column(
-                                            children: [
-                                              DescriptionItem(
-                                                icon: LucideIcons.users,
-                                                color: AppColor.systemGreen,
-                                                textColor: textColor,
-                                                name: l10n.groupLabel,
-                                                content: longToShort(
-                                                  widget.group,
-                                                ),
-                                              ),
-                                              if (widget.year != null)
-                                                DescriptionItem(
-                                                  icon:
-                                                      LucideIcons.graduationCap,
-                                                  color: AppColor.systemBlue,
-                                                textColor: textColor,
-                                                  name: l10n.yearLabel,
-                                                  content: l10n.studyYear(
-                                                    widget.year!,
-                                                  ),
-                                                ),
-                                              if (widget.degreeLevel != null)
-                                                DescriptionItem(
-                                                  icon: LucideIcons.award,
-                                                  color: AppColor.systemOrange,
-                                                textColor: textColor,
-                                                  name: l10n.degreeLevelLabel,
-                                                  content: widget.degreeLevel!,
-                                                ),
-                                              if (widget.programName != null)
-                                                DescriptionItem(
-                                                  icon: LucideIcons.bookOpen,
-                                                  color: AppColor.systemPurple,
-                                                textColor: textColor,
-                                                  name: l10n.fieldLabel,
-                                                  content: widget.programName!,
-                                                ),
-                                            ],
-                                          )
-                                        : Column(
-                                            children: [
-                                              if (widget.professor != null)
-                                                DescriptionItem(
-                                                  icon: LucideIcons.user,
-                                                  color: AppColor.systemBlue,
-                                                textColor: textColor,
-                                                  name: l10n.professorLabel,
-                                                  content:
-                                                      widget.professor ??
-                                                      l10n.professorNaN,
-                                                ),
-                                              DescriptionItem(
-                                                icon: LucideIcons.bookLock,
-                                                color: AppColor.systemGreen,
-                                                textColor: textColor,
-                                                name: l10n.groupLabel,
-                                                content: longToShort(
-                                                  widget.group,
-                                                ),
-                                              ),
-                                              if (widget.notes != null &&
-                                                  !isCanceledOrRector)
-                                                DescriptionItem(
-                                                  icon: LucideIcons.stickyNote,
-                                                  color: AppColor.systemYellow,
-                                                textColor: textColor,
-                                                  name: l10n.notesLabel,
-                                                  content:
-                                                      widget.notes ??
-                                                      l10n.emptyNotesLabel,
-                                                ),
-                                            ],
-                                          ),
+                                      // Uwaga z planu uczelni (nie notatka
+                                      // usera) — u studenta i u wykładowcy.
+                                      DescriptionItem(
+                                        icon: LucideIcons.stickyNote,
+                                        color: AppColor.systemYellow,
+                                        iconColor: Colors.black,
+                                        textColor: textColor,
+                                        name: l10n.remarksLabel,
+                                        content: remark ?? l10n.remarksEmpty,
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),
                             )
                           : const SizedBox.shrink(),
                     ),
-                  ],
-                ),
+                ],
               ),
             ),
           ],
@@ -650,3 +608,75 @@ class _LectureState extends State<Lecture> {
 
 // Pastylka jednej sali na karcie z kilkoma salami. Kolory pochodne od koloru
 // tekstu karty, jak reszta elementów — na pastelu ciemnieje, nie bieleje.
+
+/// Para ikona + tekst w wierszu danych karty (godzina, sala, czas trwania).
+class _MetaItem extends StatelessWidget {
+  const _MetaItem({
+    required this.icon,
+    required this.color,
+    required this.text,
+    this.tabularFigures = false,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String text;
+  final bool tabularFigures;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 5,
+      children: [
+        Icon(icon, size: 16, color: color),
+        Flexible(
+          child: Text(
+            text,
+            style: AppTextStyle.subheadline.copyWith(
+              color: color,
+              fontFeatures: tabularFigures
+                  ? const [FontFeature.tabularFigures()]
+                  : null,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Ikona uwagi z planu uczelni: wypełnione kółko 18 pt w kolorze tekstu karty
+/// z kontrastowym „i". Nie jest osobnym przyciskiem — tap idzie w kartę.
+class _RemarkIcon extends StatelessWidget {
+  const _RemarkIcon({required this.color, required this.label});
+
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final glyph = color.computeLuminance() > 0.5
+        ? const Color(0xFF1C1C1E)
+        : Colors.white;
+    return Semantics(
+      label: label,
+      child: ExcludeSemantics(
+        child: Container(
+          width: 18,
+          height: 18,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          child: Text(
+            'i',
+            style: AppTextStyle.caption1Emphasized.copyWith(
+              color: glyph,
+              height: 1,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

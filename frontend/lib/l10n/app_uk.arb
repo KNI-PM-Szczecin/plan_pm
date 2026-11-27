@@ -64,8 +64,8 @@
   "groupLabel": "Група",
   "lengthLabel": "Тривалість",
   "additionalInformation": "Додаткова інформація",
-  "notesLabel": "Нотатки",
-  "emptyNotesLabel": "Пусто",
+  "remarksLabel": "Примітки",
+  "remarksEmpty": "Немає",
   "rectorHoursBadge": "Ректорські години",
   "rectorDayBadge": "Ректорський день",
   "canceledClassBadge": "Заняття скасовано",
@@ -139,7 +139,7 @@
   "announcementSkip": "Пропустити",
   "whatsNewTitle": "Що нового",
   "whatsNewGotIt": "Чудово!",
-  "durationHoursMinutes": "{hours}г {minutes}хв",
+  "durationHoursMinutes": "{hours} год {minutes} хв",
   "@durationHoursMinutes": {
     "placeholders": {
       "hours": {
@@ -233,5 +233,13 @@
   "noticeFooter": "Неофіційний застосунок KNI. Чинним є розклад на plany.am.szczecin.pl",
   "aboutDataSourceHeader": "Джерело даних",
   "aboutNoticeRow": "Інформація про застосунок",
-  "couldNotOpenLink": "Не вдалося відкрити посилання"
+  "couldNotOpenLink": "Не вдалося відкрити посилання",
+  "remarkIconLabel": "Примітка до заняття",
+  "groupWithTypeLabel": "Група · {type}",
+  "classTypeAuditorium": "Аудиторія",
+  "classTypeClasses": "Практичне заняття",
+  "classTypeLabs": "Лабораторна робота",
+  "classTypeProject": "Проєкт",
+  "classTypeSimulator": "Симулятор",
+  "classTypeOther": "Інше заняття"
 }

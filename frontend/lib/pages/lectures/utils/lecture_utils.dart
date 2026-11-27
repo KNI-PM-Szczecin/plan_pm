@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:plan_pm/global/models/student.dart';
 import 'package:plan_pm/l10n/app_localizations.dart';
+import 'package:plan_pm/service/group_categories.dart';
 
 // --- Daty i dni tygodnia ---
 
@@ -115,6 +116,36 @@ String longToShort(String long) {
   }
   return codes.join(', ');
 }
+
+/// Uwaga z planu uczelni (pole `notes` zajęć) albo `null`, gdy jej nie ma.
+/// Brak uwagi przychodzi jako `null`, pusty tekst, same spacje albo — i to
+/// najczęściej — dosłowne „Brak", które uczelnia wpisuje w pustą kolumnę
+/// (scrape z 24.09.2026: 4842× „Brak", poza tym tylko „obieralny" i „grupa
+/// dodatkowa"). Każda z tych postaci to brak: bez tego ikona uwagi świeciłaby
+/// się na każdej karcie.
+String? normalizeRemark(String? raw) {
+  final trimmed = raw?.trim();
+  if (trimmed == null || trimmed.isEmpty) return null;
+  if (trimmed.toLowerCase() == 'brak') return null;
+  return trimmed;
+}
+
+/// Nazwa typu zajęć (z kodu grupy, [classTypeOf]) do wyświetlenia.
+String classTypeLabel(GroupKind type, AppLocalizations l10n) => switch (type) {
+  GroupKind.auditorium => l10n.classTypeAuditorium,
+  GroupKind.classes => l10n.classTypeClasses,
+  GroupKind.labs => l10n.classTypeLabs,
+  GroupKind.project => l10n.classTypeProject,
+  GroupKind.simulator => l10n.classTypeSimulator,
+  GroupKind.elective || GroupKind.other => l10n.classTypeOther,
+};
+
+/// Tło ciemnych pól na karcie zajęć (szczegóły, notatka). Na pastelu (ciemny
+/// tekst) pole jest jasne. 45% zamiast 40% z makiety — patrz
+/// `test/lecture_contrast_test.dart`.
+Color lectureBoxColor({required bool darkText}) => darkText
+    ? Colors.white.withValues(alpha: 0.45)
+    : Colors.black.withValues(alpha: 0.45);
 
 // Krótkie nazwy dni tygodnia — wypełniane przez DaySelection z kontekstu lokalizacji.
 List<String> daysShort = [];

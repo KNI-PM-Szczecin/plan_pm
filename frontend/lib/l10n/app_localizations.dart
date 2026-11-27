@@ -478,17 +478,17 @@ abstract class AppLocalizations {
   /// **'Informacje dodatkowe'**
   String get additionalInformation;
 
-  /// lecture.dart - Label for the lecture wiget notes header.
+  /// lecture.dart - Row in the expanded card with the remark from the university schedule (not the user's own note).
   ///
   /// In pl, this message translates to:
-  /// **'Notatki'**
-  String get notesLabel;
+  /// **'Uwagi'**
+  String get remarksLabel;
 
-  /// lecture.dart - Label for the lecture wiget if there are no notes.
+  /// lecture.dart - Value of the remarks row when the schedule has no remark.
   ///
   /// In pl, this message translates to:
-  /// **'Puste'**
-  String get emptyNotesLabel;
+  /// **'Brak'**
+  String get remarksEmpty;
 
   /// lecture.dart - Label for the lecture rector hours widget header.
   ///
@@ -919,7 +919,7 @@ abstract class AppLocalizations {
   /// No description provided for @durationHoursMinutes.
   ///
   /// In pl, this message translates to:
-  /// **'{hours}h {minutes}min'**
+  /// **'{hours} h {minutes} min'**
   String durationHoursMinutes(int hours, int minutes);
 
   /// No description provided for @durationMinutes.
@@ -1203,6 +1203,54 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Nie udało się otworzyć linku'**
   String get couldNotOpenLink;
+
+  /// lecture.dart - Screen reader label of the info icon shown when the class has a remark in the schedule.
+  ///
+  /// In pl, this message translates to:
+  /// **'Uwaga do zajęć'**
+  String get remarkIconLabel;
+
+  /// lecture.dart - Label of the group row with the class type, e.g. 'Grupa · Laboratorium'.
+  ///
+  /// In pl, this message translates to:
+  /// **'Grupa · {type}'**
+  String groupWithTypeLabel(String type);
+
+  /// Class type read from the group code (A).
+  ///
+  /// In pl, this message translates to:
+  /// **'Audytorium'**
+  String get classTypeAuditorium;
+
+  /// Class type read from the group code (C).
+  ///
+  /// In pl, this message translates to:
+  /// **'Ćwiczenia'**
+  String get classTypeClasses;
+
+  /// Class type read from the group code (L).
+  ///
+  /// In pl, this message translates to:
+  /// **'Laboratorium'**
+  String get classTypeLabs;
+
+  /// Class type read from the group code (P).
+  ///
+  /// In pl, this message translates to:
+  /// **'Projekt'**
+  String get classTypeProject;
+
+  /// Class type read from the group code (SYM).
+  ///
+  /// In pl, this message translates to:
+  /// **'Symulator'**
+  String get classTypeSimulator;
+
+  /// Class type when the group code has no known letter.
+  ///
+  /// In pl, this message translates to:
+  /// **'Inne zajęcia'**
+  String get classTypeOther;
 }
 
 class _AppLocalizationsDelegate
