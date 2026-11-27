@@ -35,6 +35,7 @@ void _size(WidgetTester tester, Size size) {
 Sidebar _sidebar() => Sidebar(
   onPeTap: () {},
   onStudentIdTap: () {},
+  onNotesTap: () {},
   onVirtualUniversityTap: () {},
   onFeedbackTap: () {},
   onSettingsTap: () {},

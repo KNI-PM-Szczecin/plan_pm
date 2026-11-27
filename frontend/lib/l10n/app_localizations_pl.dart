@@ -684,4 +684,20 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get noteKeepEditing => 'Edytuj dalej';
+
+  @override
+  String get myNotesTitle => 'Moje notatki';
+
+  @override
+  String get myNotesInPlan => 'W planie';
+
+  @override
+  String get myNotesOutsidePlan => 'Poza planem';
+
+  @override
+  String get myNotesFooter =>
+      'Notatki są zapisane tylko na tym telefonie. Po odinstalowaniu aplikacji znikną.';
+
+  @override
+  String get myNotesEmpty => 'Nie masz jeszcze żadnych notatek';
 }

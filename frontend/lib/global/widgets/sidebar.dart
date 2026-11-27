@@ -1,6 +1,6 @@
 // Boczny panel nawigacyjny aplikacji (makieta 4a/4c): płaska powierzchnia
-// bez cienia, ikona i nazwa aplikacji, skróty do PE, legitymacji i wirtualnej
-// uczelni oraz na dole opinia, „Co nowego" i ustawienia.
+// bez cienia, ikona i nazwa aplikacji, skróty do PE, legitymacji, „Moich
+// notatek" i wirtualnej uczelni oraz na dole opinia, „Co nowego" i ustawienia.
 //
 // Skróty do stron uczelni mają strzałkę ↗ — otwierają przeglądarkę od razu;
 // wiersze z chevronem otwierają ekran w aplikacji.
@@ -19,6 +19,7 @@ class Sidebar extends StatelessWidget {
     super.key,
     required this.onPeTap,
     required this.onStudentIdTap,
+    required this.onNotesTap,
     required this.onVirtualUniversityTap,
     required this.onFeedbackTap,
     required this.onSettingsTap,
@@ -27,6 +28,7 @@ class Sidebar extends StatelessWidget {
 
   final VoidCallback onPeTap;
   final VoidCallback onStudentIdTap;
+  final VoidCallback onNotesTap;
   final VoidCallback onVirtualUniversityTap;
   final VoidCallback onFeedbackTap;
   final VoidCallback onSettingsTap;
@@ -117,6 +119,13 @@ class Sidebar extends StatelessWidget {
                                   l10n.studentIdPageTitle,
                                   onStudentIdTap,
                                   external: true,
+                                ),
+                                // Ekran w aplikacji — chevron, nie strzałka ↗.
+                                row(
+                                  LucideIcons.notebookPen,
+                                  AppColor.systemIndigo,
+                                  l10n.myNotesTitle,
+                                  onNotesTap,
                                 ),
                                 row(
                                   LucideIcons.landmark,

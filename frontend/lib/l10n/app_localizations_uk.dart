@@ -693,4 +693,20 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get noteKeepEditing => 'Редагувати далі';
+
+  @override
+  String get myNotesTitle => 'Мої нотатки';
+
+  @override
+  String get myNotesInPlan => 'У розкладі';
+
+  @override
+  String get myNotesOutsidePlan => 'Поза розкладом';
+
+  @override
+  String get myNotesFooter =>
+      'Нотатки зберігаються лише на цьому телефоні. Після видалення застосунку вони зникнуть.';
+
+  @override
+  String get myNotesEmpty => 'У вас ще немає нотаток';
 }

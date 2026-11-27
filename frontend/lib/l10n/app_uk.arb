@@ -256,5 +256,10 @@
   "noteDiscardTitle": "Відхилити зміни?",
   "noteDiscardMessage": "У цій нотатці є незбережені зміни. Якщо закрити вікно, вони зникнуть.",
   "noteDiscardConfirm": "Відхилити зміни",
-  "noteKeepEditing": "Редагувати далі"
+  "noteKeepEditing": "Редагувати далі",
+  "myNotesTitle": "Мої нотатки",
+  "myNotesInPlan": "У розкладі",
+  "myNotesOutsidePlan": "Поза розкладом",
+  "myNotesFooter": "Нотатки зберігаються лише на цьому телефоні. Після видалення застосунку вони зникнуть.",
+  "myNotesEmpty": "У вас ще немає нотаток"
 }

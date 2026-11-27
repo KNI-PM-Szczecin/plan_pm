@@ -1341,6 +1341,36 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Edytuj dalej'**
   String get noteKeepEditing;
+
+  /// Side menu row and title of the screen listing the user's own class notes.
+  ///
+  /// In pl, this message translates to:
+  /// **'Moje notatki'**
+  String get myNotesTitle;
+
+  /// my_notes_page.dart - Section with notes whose subject and class type are in the active schedule.
+  ///
+  /// In pl, this message translates to:
+  /// **'W planie'**
+  String get myNotesInPlan;
+
+  /// my_notes_page.dart - Section with notes whose classes are no longer in the schedule (e.g. after changing groups).
+  ///
+  /// In pl, this message translates to:
+  /// **'Poza planem'**
+  String get myNotesOutsidePlan;
+
+  /// my_notes_page.dart - Footer under the notes list.
+  ///
+  /// In pl, this message translates to:
+  /// **'Notatki są zapisane tylko na tym telefonie. Po odinstalowaniu aplikacji znikną.'**
+  String get myNotesFooter;
+
+  /// my_notes_page.dart - Empty state when the user has no notes.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie masz jeszcze żadnych notatek'**
+  String get myNotesEmpty;
 }
 
 class _AppLocalizationsDelegate

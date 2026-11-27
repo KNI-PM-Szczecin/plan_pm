@@ -687,4 +687,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noteKeepEditing => 'Keep editing';
+
+  @override
+  String get myNotesTitle => 'My notes';
+
+  @override
+  String get myNotesInPlan => 'In your schedule';
+
+  @override
+  String get myNotesOutsidePlan => 'Not in your schedule';
+
+  @override
+  String get myNotesFooter =>
+      'Notes are saved only on this phone. They\'ll be gone if you uninstall the app.';
+
+  @override
+  String get myNotesEmpty => 'You don\'t have any notes yet';
 }

@@ -735,5 +735,25 @@
   "noteKeepEditing": "Edytuj dalej",
   "@noteKeepEditing": {
     "description": "Second button of the discard-changes alert; returns to the editor."
+  },
+  "myNotesTitle": "Moje notatki",
+  "@myNotesTitle": {
+    "description": "Side menu row and title of the screen listing the user's own class notes."
+  },
+  "myNotesInPlan": "W planie",
+  "@myNotesInPlan": {
+    "description": "my_notes_page.dart - Section with notes whose subject and class type are in the active schedule."
+  },
+  "myNotesOutsidePlan": "Poza planem",
+  "@myNotesOutsidePlan": {
+    "description": "my_notes_page.dart - Section with notes whose classes are no longer in the schedule (e.g. after changing groups)."
+  },
+  "myNotesFooter": "Notatki są zapisane tylko na tym telefonie. Po odinstalowaniu aplikacji znikną.",
+  "@myNotesFooter": {
+    "description": "my_notes_page.dart - Footer under the notes list."
+  },
+  "myNotesEmpty": "Nie masz jeszcze żadnych notatek",
+  "@myNotesEmpty": {
+    "description": "my_notes_page.dart - Empty state when the user has no notes."
   }
 }

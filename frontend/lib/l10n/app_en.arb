@@ -256,5 +256,10 @@
   "noteDiscardTitle": "Discard changes?",
   "noteDiscardMessage": "You have unsaved changes in this note. If you close the sheet, they'll be lost.",
   "noteDiscardConfirm": "Discard changes",
-  "noteKeepEditing": "Keep editing"
+  "noteKeepEditing": "Keep editing",
+  "myNotesTitle": "My notes",
+  "myNotesInPlan": "In your schedule",
+  "myNotesOutsidePlan": "Not in your schedule",
+  "myNotesFooter": "Notes are saved only on this phone. They'll be gone if you uninstall the app.",
+  "myNotesEmpty": "You don't have any notes yet"
 }

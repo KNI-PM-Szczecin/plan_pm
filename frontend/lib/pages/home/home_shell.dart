@@ -24,6 +24,7 @@ import 'package:plan_pm/pages/lectures/lectures_page.dart';
 import 'package:plan_pm/pages/lectures/utils/lectures_date_controller.dart';
 import 'package:plan_pm/pages/lectures/widgets/day_selection.dart';
 import 'package:plan_pm/pages/news/news_page.dart';
+import 'package:plan_pm/pages/notes/my_notes_page.dart';
 import 'package:plan_pm/pages/settings/settings_page.dart';
 import 'package:plan_pm/global/utils/external_links.dart';
 import 'package:plan_pm/global/utils/routing.dart';
@@ -366,6 +367,13 @@ class _MyHomePageState extends State<MyHomePage>
                           _openExternal(ExternalLinks.physicalEducation),
                       onStudentIdTap: () =>
                           _openExternal(ExternalLinks.studentId),
+                      onNotesTap: () {
+                        _closeSidebar();
+                        Navigator.push(
+                          context,
+                          appRoute((_) => const MyNotesPage()),
+                        );
+                      },
                       onVirtualUniversityTap: () =>
                           _openExternal(ExternalLinks.virtualUniversity),
                       // Dubel z Ustawień — celowo, żeby nie trzeba było go szukać.
