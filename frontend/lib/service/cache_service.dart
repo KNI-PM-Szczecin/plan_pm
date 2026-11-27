@@ -1,5 +1,6 @@
 // Synchronizuje dane z backendu do lokalnego SQLite ([DatabaseService]).
 // Singleton — jedna instancja przez cały cykl życia aplikacji.
+import 'package:flutter/foundation.dart';
 import 'package:plan_pm/global/models/app_mode.dart';
 import 'package:plan_pm/global/utils/logger.dart';
 import 'package:plan_pm/service/backend_service.dart';
@@ -21,10 +22,19 @@ class CacheService {
   Future<void>? _lecturesSync;
   Future<void>? _newsSync;
 
+  /// Rośnie po każdym zakończonym syncu zajęć — ekrany, które trzymają
+  /// odczyt bazy w stanie (strona główna), czytają ją wtedy od nowa. Bez
+  /// tego przełączenie szablonu z ekranu szablonów zostawiało na stronie
+  /// głównej plan poprzedniego szablonu (stare przepływy przebudowują cały
+  /// ekran główny przez `/home`, szablony zostają na liście).
+  final ValueNotifier<int> lecturesRevision = ValueNotifier(0);
+
   Future<void> syncLectures() {
-    return _lecturesSync ??= _runLecturesSync().whenComplete(() {
-      _lecturesSync = null;
-    });
+    return _lecturesSync ??= _runLecturesSync()
+        .then((_) => lecturesRevision.value++)
+        .whenComplete(() {
+          _lecturesSync = null;
+        });
   }
 
   Future<void> _runLecturesSync() async {

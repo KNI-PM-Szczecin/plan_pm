@@ -14,6 +14,7 @@ import 'package:plan_pm/pages/lectures/widgets/day_selection.dart';
 import 'package:plan_pm/pages/lectures/widgets/lecture.dart';
 import 'package:plan_pm/pages/lectures/widgets/lecture_skeleton.dart';
 import 'package:plan_pm/pages/templates/plan_templates_page.dart';
+import 'package:plan_pm/service/cache_service.dart';
 import 'package:plan_pm/service/database_service.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:plan_pm/l10n/app_localizations.dart';
@@ -37,6 +38,8 @@ class _LecturesPageState extends State<LecturesPage> {
   void initState() {
     super.initState();
     _dates.addListener(_onDateChanged);
+    // Nowy plan w bazie (np. przełączony szablon) — przeczytaj ją od nowa.
+    CacheService().lecturesRevision.addListener(_onDateChanged);
   }
 
   @override
@@ -51,9 +54,12 @@ class _LecturesPageState extends State<LecturesPage> {
   @override
   void dispose() {
     _dates.removeListener(_onDateChanged);
+    CacheService().lecturesRevision.removeListener(_onDateChanged);
     super.dispose();
   }
 
+  /// Zmiana dnia albo nowe dane w bazie — przebuduj (FutureBuilder czyta
+  /// bazę od nowa przy każdym budowaniu).
   void _onDateChanged() => setState(() {});
 
   static const _animationDuration = Duration(milliseconds: 260);

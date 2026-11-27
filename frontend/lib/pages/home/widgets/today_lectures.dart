@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:plan_pm/service/cache_service.dart';
 import 'package:plan_pm/api/models/lecture_model.dart';
 import 'package:plan_pm/global/theme/colors.dart';
 import 'package:plan_pm/global/theme/typography.dart';
@@ -36,12 +37,14 @@ class _TodayLecturesState extends State<TodayLectures> {
   void initState() {
     super.initState();
     widget.refreshNotifier?.addListener(_refreshLectures);
+    CacheService().lecturesRevision.addListener(_refreshLectures);
     _fetchData();
   }
 
   @override
   void dispose() {
     widget.refreshNotifier?.removeListener(_refreshLectures);
+    CacheService().lecturesRevision.removeListener(_refreshLectures);
     super.dispose();
   }
 
