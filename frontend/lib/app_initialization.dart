@@ -66,6 +66,9 @@ Future<Widget> _buildOnboardedPage(SharedPreferences prefs) async {
 
     sevenDayModeNotifier.value = true;
 
+    // Szablony: przy pierwszym uruchomieniu po aktualizacji tworzy pierwszy
+    // szablon z obecnych ustawień (patrz [PlanTemplatesNotifier]).
+    await planTemplatesNotifier.captureActivePlan();
     await _syncAndWarmCache();
 
     return const MyHomePage(title: "Strona główna");
@@ -101,6 +104,7 @@ Future<Widget> _buildOnboardedPage(SharedPreferences prefs) async {
     return const InputPage();
   }
 
+  await planTemplatesNotifier.captureActivePlan();
   await _syncAndWarmCache();
 
   return const MyHomePage(title: "Strona główna");

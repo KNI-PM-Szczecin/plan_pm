@@ -123,6 +123,8 @@ class _GroupSelectionPageState extends State<GroupSelectionPage> {
       Student.selectedGroups = List.of(_selected);
       final prefs = await SharedPreferences.getInstance();
       await prefs.setStringList("groups", Student.selectedGroups!);
+      // Zmiana danych, grup albo roli nadpisuje aktywny szablon.
+      await planTemplatesNotifier.captureActivePlan();
       await CacheService().syncNews();
       await CacheService().syncLectures();
       if (!mounted) return;
