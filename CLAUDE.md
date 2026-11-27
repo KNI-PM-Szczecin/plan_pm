@@ -284,6 +284,49 @@ skrzydło pomijane — pastylki per sala były za ciężkie), widżety ekranu g�
 dostają `compactRooms` („Willowa B1 117 +3").
 Testy: [`test/rooms_test.dart`](frontend/test/rooms_test.dart).
 
+**Nagłówki (11.2026):** zakładki (Home/Zajęcia/Nowości) mają `AppLargeTitleBar`
+w JEDNYM wierszu: menu 44 + tytuł obok, pasek ma stałe 48 pt (4 + 44) na
+wszystkich zakładkach — odstęp pod nim i podtytuł rysuje zakładka. Data
+Zajęć stoi pod tytułem w `DaySelection`, strzałki tygodnia są w pasku
+(`trailing`), więc wybrany dzień trzyma `LecturesDateController` tworzony
+w `home_shell.dart`. Ekrany z cofaniem: tytuł w `CustomAppBar`, nigdy duży
+tytuł pod przyciskiem (poza onboardingiem z ikoną).
+Małe przyciski z ikoną: `AppCircleButton` (pole dotyku 44 pt przez
+`AppTapTarget`, gdy kółko jest mniejsze).
+
+**Alerty:** jeden wzór — `AppDialog` (kółko 56, tytuł, opis, przycisk główny,
+opcjonalnie szary drugi 8 pt niżej), karta `groupedSurfaceElevated`
+(#2C2C2E w ciemnym) z obwódką `separator` i cieniem. Zawsze przez
+`showAppDialog(builder:)`, potwierdzenia usunięcia/odrzucenia przez
+`showAppConfirmDialog` (czerwony `AppButtonVariant.destructive`).
+
+**Uwaga ≠ notatka.** *Uwaga* to pole `notes` zajęć z planu uczelni (wiersz
+„Uwagi", ikona ⓘ przed strzałką karty). Uczelnia wpisuje w puste pole
+dosłowne „Brak" (scrape 24.09.2026: 4842×) — `normalizeRemark` traktuje je,
+`null` i pusty tekst jako brak, inaczej ikona świeci na każdej karcie.
+*Notatka* to tekst usera (`LectureNote`, `lectureNotesNotifier`, tylko
+SharedPreferences, wspólne dla szablonów). Klucz: znormalizowana nazwa
+przedmiotu + typ zajęć z kodu grupy (`classTypeOf`: tylko kod, nie pula —
+obieralne P0**L**06 to laboratorium). Edytor: `note_editor_sheet.dart` —
+ściągnięcie arkusza `showModalBottomSheet` pomija `PopScope`, dlatego przy
+zmienionej treści arkusz sam przejmuje przeciągnięcie (`maybePop`).
+Ciemne pola karty mają 45% (nie 40% z makiety) — test
+`lecture_contrast_test.dart` pilnuje ≥ 4,5:1 na każdym gradiencie; pastel
+zostaje przy ciemnym tekście i jasnych polach.
+
+**Szablony planów:** źródłem prawdy o AKTYWNYM planie zostają ustawienia
+planu (prefs + `Student`/`Lecturer`/`AppModeManager`) — z nich czyta cała
+aplikacja. `planTemplatesNotifier.captureActivePlan()` kopiuje je do
+aktywnego szablonu przy starcie (migracja: jeden szablon z BIEŻĄCEJ roli,
+dane drugiej roli w prefs są ignorowane) i po każdej zmianie planu
+(`GroupSelectionPage._finish`, `applyLecturerSelection`). Przełączenie:
+`activatePlanTemplate` (prefs, tryb — wykładowca włącza widok 7-dniowy —
+i sync obu cache). Dodawanie/edycja idą tymi samymi ekranami co onboarding,
+z `PlanFlowTarget`: `TemplateTarget` nie pisze do ustawień, oddaje szkic do
+`finishTemplateFlow` (nowy szablon = aktywny; edycja nie aktywuje) i wraca
+`popUntil` na listę. Nie zapisuj planu z ekranów przepływu z pominięciem
+celu — przerwanie przepływu szablonu ma niczego nie zmieniać.
+
 **AnimatedSwitcher na checkmarkach:** Wzorzec `ScaleTransition + FadeTransition` z `ValueKey('check')`/`ValueKey('empty')` — użyty w language_page i appearance_page.
 
 **RefreshIndicator za AppBarem:** Ustaw `edgeOffset: MediaQuery.of(context).padding.top` — przy `extendBodyBehindAppBar` `padding.top` zawiera już całą wysokość paska (także duży tytuł), więc dokładanie `kToolbarHeight` przesuwa spinner za nisko.
