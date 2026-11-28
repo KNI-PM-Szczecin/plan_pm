@@ -21,14 +21,17 @@ class CacheService {
   Future<void>? _lecturesSync;
   Future<void>? _newsSync;
 
-  Future<void> syncLectures() {
-    return _lecturesSync ??= _runLecturesSync().whenComplete(() {
+  /// [retry] — `false` wyłącza ponawianie zapytań w postgreście (bez sieci
+  /// błąd po chwili, nie po ~7 s). Wywołanie w trakcie trwającego syncu
+  /// dostaje tamto Future, niezależnie od swojego [retry].
+  Future<void> syncLectures({bool retry = true}) {
+    return _lecturesSync ??= _runLecturesSync(retry: retry).whenComplete(() {
       _lecturesSync = null;
     });
   }
 
-  Future<void> _runLecturesSync() async {
-    var lectures = await _backendService.fetchLectures();
+  Future<void> _runLecturesSync({required bool retry}) async {
+    var lectures = await _backendService.fetchLectures(retry: retry);
     final db = DatabaseService.instance;
     if (lectures.isEmpty) {
       // Pusta odpowiedź to prawdziwe „brak zajęć" dla tych ustawień (błąd
@@ -71,15 +74,16 @@ class CacheService {
     await WidgetService.pushTodayLectures();
   }
 
-  Future<void> syncNews() {
-    return _newsSync ??= _runNewsSync().whenComplete(() {
+  /// [retry] — jak w [syncLectures].
+  Future<void> syncNews({bool retry = true}) {
+    return _newsSync ??= _runNewsSync(retry: retry).whenComplete(() {
       _newsSync = null;
     });
   }
 
-  Future<void> _runNewsSync() async {
+  Future<void> _runNewsSync({required bool retry}) async {
     AppLogger.i("[CACHE-SERVICE] syncNews — start");
-    final news = await _backendService.fetchNews();
+    final news = await _backendService.fetchNews(retry: retry);
     if (news.isEmpty) {
       AppLogger.w("[CACHE-SERVICE] syncNews — backend zwrócił 0 newsów");
       return;
