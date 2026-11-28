@@ -20,6 +20,7 @@ import 'package:preload_page_view/preload_page_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:plan_pm/api/models/announcement_model.dart';
+import 'package:plan_pm/api/models/lecture_model.dart';
 import 'package:plan_pm/global/notifiers/notifiers.dart';
 import 'package:plan_pm/global/utils/routing.dart';
 import 'package:plan_pm/global/widgets/announcement_dialog.dart';
@@ -348,25 +349,28 @@ Future<void> _injectFakeData() async {
     return h * 60 + m;
   }
 
-  for (final (day, start, end, name, group, prof, room, notes) in week) {
-    final base = day == 0 ? today : nextMonday.add(Duration(days: day - 1));
-    await db.addLecture(
-      name: name,
-      startTime: start,
-      endTime: end,
-      room: room,
-      building: 'Wały Chrobrego',
-      location: 'Wały Chrobrego $room',
-      professor: prof,
-      group: '$group/INF/2025/2026 ZS',
-      duration: '${minutes(end) - minutes(start)} min',
-      date: base.add(Duration(minutes: minutes(start))),
-      notes: notes,
-      programName: 'Informatyka',
-      year: 2,
-      degreeLevel: 'inż.',
-    );
-  }
+  // Plan aktywnego szablonu — tak samo zapisuje go sync.
+  await db.replaceTemplateLectures(planTemplatesNotifier.value.activeId, [
+    for (final (day, start, end, name, group, prof, room, notes) in week)
+      LectureModel(
+        id: '0',
+        name: name,
+        startTime: start,
+        endTime: end,
+        room: room,
+        building: 'Wały Chrobrego',
+        location: 'Wały Chrobrego $room',
+        professor: prof,
+        group: '$group/INF/2025/2026 ZS',
+        duration: '${minutes(end) - minutes(start)} min',
+        date: (day == 0 ? today : nextMonday.add(Duration(days: day - 1)))
+            .add(Duration(minutes: minutes(start))),
+        notes: notes,
+        programName: 'Informatyka',
+        year: 2,
+        degreeLevel: 'inż.',
+      ),
+  ]);
 
   const news = [
     (
