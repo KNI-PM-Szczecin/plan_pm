@@ -81,7 +81,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get todayDataNaN => 'Немає занять на сьогодні';
 
   @override
-  String lectureLength(num lecturesLength) {
+  String lectureLength(int lecturesLength) {
     String _temp0 = intl.Intl.pluralLogic(
       lecturesLength,
       locale: localeName,

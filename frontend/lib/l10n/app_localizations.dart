@@ -241,8 +241,8 @@ abstract class AppLocalizations {
   /// No description provided for @lectureLength.
   ///
   /// In pl, this message translates to:
-  /// **'{lecturesLength} zajęcia'**
-  String lectureLength(num lecturesLength);
+  /// **'{lecturesLength, plural, one{1 zajęcia} few{{lecturesLength} zajęcia} many{{lecturesLength} zajęć} other{{lecturesLength} zajęcia}}'**
+  String lectureLength(int lecturesLength);
 
   /// today_lectures.dart - Label for the next upcoming class/lecture.
   ///

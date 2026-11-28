@@ -81,8 +81,16 @@ class AppLocalizationsPl extends AppLocalizations {
   String get todayDataNaN => 'Brak zajęć na dziś';
 
   @override
-  String lectureLength(num lecturesLength) {
-    return '$lecturesLength zajęcia';
+  String lectureLength(int lecturesLength) {
+    String _temp0 = intl.Intl.pluralLogic(
+      lecturesLength,
+      locale: localeName,
+      other: '$lecturesLength zajęcia',
+      many: '$lecturesLength zajęć',
+      few: '$lecturesLength zajęcia',
+      one: '1 zajęcia',
+    );
+    return '$_temp0';
   }
 
   @override

@@ -92,11 +92,13 @@
   "@todayDataNaN": {
     "description": "schedule_view.dart - Message shown on the 'Today' tab when no classes are scheduled."
   },
-  "lectureLength": "{lecturesLength} zajęcia",
+  "lectureLength": "{lecturesLength, plural, one{1 zajęcia} few{{lecturesLength} zajęcia} many{{lecturesLength} zajęć} other{{lecturesLength} zajęcia}}",
   "@lectureLength": {
     "type": "text",
     "placeholders": {
-      "lecturesLength": {}
+      "lecturesLength": {
+        "type": "int"
+      }
     }
   },
   "recentLecture": "Twoje 3 najbliższe zajęcia",
