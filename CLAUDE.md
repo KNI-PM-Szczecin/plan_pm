@@ -248,6 +248,15 @@ Android — pełne tło. Ekran musi mieć `extendBodyBehindAppBar: true`.
   inaczej zwija się do 0 px (test: `test/app_bar_scroll_edge_test.dart`).
 - Linia musi być **na zewnątrz** `ClipRect`/`BackdropFilter`, inaczej blenduje się z tłem.
 
+**Powiększony tekst systemu: najwyżej 200%** (`MediaQuery.withClampedTextScaling`
+w builderze `MaterialApp`, `app.dart`). Tyle daje Android i na tym układ jest
+sprawdzony (12.2026, PL/UK/EN); rozmiary dostępności iOS idą do ~310%, przy
+których rozpadał się wybór dnia („Mo n") i nagłówek listy. Elementy z tekstem
+mają **minimalną**, nie stałą wysokość (pigułka „Szablony", „Dodaj notatkę",
+nagłówek edytora notatki), a glif-ikona „i" uwagi nie skaluje się
+(`TextScaler.noScaling`). Zrzuty: `screenshots/notes-and-templates/*font200*`,
+`*ax_xxxl*`.
+
 **Tylko pion:** orientacja zablokowana w trzech miejscach — `Info.plist`
 (`UISupportedInterfaceOrientations`, także `~ipad`), `AndroidManifest.xml`
 (`android:screenOrientation="portrait"`) i `SystemChrome.setPreferredOrientations`
@@ -346,7 +355,10 @@ ustawień (InputPage synchronizuje przed zapisem do szablonu), więc sync,
 którego szablon przestał być aktywny, zanim przyszła jego kolej (szybkie
 a → b → c), nic nie robi — inaczej b dostałby plan c. „Użyj" NIE czyści bazy przed
 pobraniem — pokazuje zapisaną kopię (`notifyLecturesChanged`) i dociąga
-świeżą; bez sieci zostaje kopia + snackbar. Testy: `lecture_cache_test.dart`
+świeżą; bez sieci zostaje kopia + snackbar. Migracje dokładają kolumny przez
+`_addColumnIfMissing`: starszy build (np. z `main`) otwarty na nowszej bazie
+obniża jej numer wersji, ale kolumn nie usuwa, a goły `ALTER TABLE` padał wtedy
+na „duplicate column name" i z nim cały odczyt bazy. Testy: `lecture_cache_test.dart`
 (baza) i `cache_service_test.dart` (sync na atrapie backendu:
 `CacheService().backendService = …`); oba na sqflite_common_ffi, każdy we
 własnym katalogu bazy — pliki testów biegną równolegle.
