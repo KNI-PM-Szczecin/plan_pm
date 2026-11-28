@@ -115,16 +115,10 @@ Future<Widget> _buildOnboardedPage(SharedPreferences prefs) async {
 /// `DatabaseService.lastLectures`/`lastNews` jako `initialData` i rysują się
 /// od razu z danymi, bez klatki szkieletu i skoku treści.
 Future<void> _syncAndWarmCache() async {
-  try {
-    await CacheService().syncLectures();
-  } catch (error) {
-    AppLogger.e("[APP-INIT] syncLectures error", error);
-  }
-  try {
-    await CacheService().syncNews();
-  } catch (error) {
-    AppLogger.e("[APP-INIT] syncNews error", error);
-  }
+  await startupSync(
+    lectures: () => CacheService().syncLectures(retry: false),
+    news: () => CacheService().syncNews(retry: false),
+  );
   try {
     await DatabaseService.instance.fetchLectures();
     await DatabaseService.instance.fetchNews(
@@ -133,4 +127,31 @@ Future<void> _syncAndWarmCache() async {
   } catch (error) {
     AppLogger.e("[APP-INIT] warm-up read error", error);
   }
+}
+
+/// Startowy sync: oba równolegle i bez ponawiania zapytań, błąd każdego
+/// tylko logowany.
+///
+/// Splash czeka na sync, a postgrest bez sieci ponawia każde zapytanie
+/// 3 razy (1 + 2 + 4 s) — dwa syncy po kolei trzymały splash ~15 s, zanim
+/// pokazał się plan z cache'u. Bez ponawiania i równolegle offline schodzi
+/// po chwili; online czas jest ten sam albo krótszy (dwa zapytania naraz).
+/// Nieudany sync zostawia cache, pull-to-refresh ponawia już z retry.
+@visibleForTesting
+Future<void> startupSync({
+  required Future<void> Function() lectures,
+  required Future<void> Function() news,
+}) async {
+  Future<void> guarded(String name, Future<void> Function() sync) async {
+    try {
+      await sync();
+    } catch (error) {
+      AppLogger.e("[APP-INIT] $name error", error);
+    }
+  }
+
+  await Future.wait([
+    guarded("syncLectures", lectures),
+    guarded("syncNews", news),
+  ]);
 }

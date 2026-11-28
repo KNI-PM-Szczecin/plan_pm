@@ -48,7 +48,12 @@ class CacheService {
   /// Gdy w trakcie syncu przełączono szablon, nowy sync czeka na poprzedni
   /// (nie przeplatają się zapisy) i dopiero wtedy pobiera nowy plan —
   /// wcześniej dostałby Future starego syncu i nowy plan by nie przyszedł.
-  Future<void> syncLectures() {
+  ///
+  /// [retry] — `false` wyłącza ponawianie zapytań w postgreście (bez sieci
+  /// błąd po chwili, nie po ~7 s; start aplikacji). Wywołanie w trakcie
+  /// trwającego syncu tego samego szablonu dostaje tamto Future, niezależnie
+  /// od swojego [retry].
+  Future<void> syncLectures({bool retry = true}) {
     final templateId = planTemplatesNotifier.value.activeId;
     final running = _lecturesSync;
     if (running != null && _lecturesSyncTemplateId == templateId) {
@@ -57,7 +62,7 @@ class CacheService {
     late final Future<void> sync;
     sync = (running ?? Future<void>.value())
         .catchError((_) {})
-        .then((_) => _runLecturesSync(templateId))
+        .then((_) => _runLecturesSync(templateId, retry: retry))
         .then((_) {
           lecturesRevision.value++;
           unawaited(syncOtherTemplates());
@@ -71,12 +76,15 @@ class CacheService {
 
   /// Plan aktywnego szablonu — zapytanie idzie z bieżących ustawień planu
   /// ([BackendService.fetchLectures]), które są kopią aktywnego szablonu.
-  Future<void> _runLecturesSync(String? templateId) async {
+  Future<void> _runLecturesSync(
+    String? templateId, {
+    required bool retry,
+  }) async {
     // Szablon przełączono, zanim przyszła kolej tego syncu (szybkie a → b →
     // c): ustawienia są już kopią innego szablonu, więc zapis pod
     // [templateId] dałby mu cudzy plan. Ten szablon odświeży sync w tle.
     if (templateId != planTemplatesNotifier.value.activeId) return;
-    var lectures = await _backendService.fetchLectures();
+    var lectures = await _backendService.fetchLectures(retry: retry);
     if (AppModeManager.current == AppMode.lecturer) {
       lectures = mergeLectures(lectures);
     }
@@ -136,15 +144,16 @@ class CacheService {
     await WidgetService.pushTodayLectures();
   }
 
-  Future<void> syncNews() {
-    return _newsSync ??= _runNewsSync().whenComplete(() {
+  /// [retry] — jak w [syncLectures].
+  Future<void> syncNews({bool retry = true}) {
+    return _newsSync ??= _runNewsSync(retry: retry).whenComplete(() {
       _newsSync = null;
     });
   }
 
-  Future<void> _runNewsSync() async {
+  Future<void> _runNewsSync({required bool retry}) async {
     AppLogger.i("[CACHE-SERVICE] syncNews — start");
-    final news = await _backendService.fetchNews();
+    final news = await _backendService.fetchNews(retry: retry);
     if (news.isEmpty) {
       AppLogger.w("[CACHE-SERVICE] syncNews — backend zwrócił 0 newsów");
       return;

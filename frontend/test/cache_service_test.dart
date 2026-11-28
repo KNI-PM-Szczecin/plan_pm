@@ -71,7 +71,7 @@ class _FakeBackend implements BackendService {
   }
 
   @override
-  Future<List<LectureModel>> fetchLectures() {
+  Future<List<LectureModel>> fetchLectures({bool retry = true}) {
     final course = Student.degreeCourse!;
     settingsCalls.add(course);
     return _plan(course);
@@ -85,7 +85,10 @@ class _FakeBackend implements BackendService {
   }
 
   @override
-  Future<List<NewsModel>> fetchNews({int limit = 20}) async {
+  Future<List<NewsModel>> fetchNews({
+    int limit = 20,
+    bool retry = true,
+  }) async {
     if (offline) throw const SocketException('offline');
     return const [];
   }

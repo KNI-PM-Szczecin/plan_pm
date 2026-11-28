@@ -145,6 +145,12 @@ Widgety czytają z DatabaseService → opcjonalnie WidgetService.pushTodayLectur
 > poprzedniego kierunku do skutku. Dlatego `InputPage._continue` przy zmianie
 > planu (kierunek/specjalizacja/rok/tryb/stopień) czyści też `groups` w prefs.
 
+> **Startowy sync: równolegle i `retry: false`** (`startupSync` w `app_initialization.dart`).
+> postgrest 2.x ponawia GET po **każdym** wyjątku (także brak DNS) 3 razy z
+> backoffem 1 + 2 + 4 s — dwa syncy po kolei trzymały splash offline ~15 s.
+> Na starcie jest cache, więc nieudany sync po prostu zostawia stary plan;
+> pull-to-refresh i reszta wywołań zostają z retry. Test: `test/startup_sync_test.dart`.
+
 > **Re-entrancy guard:** `CacheService.syncLectures()` i `syncNews()` cache'ują aktualnie trwający `Future`. Równoległe wywołania zwracają to samo Future zamiast startować drugi sync — chroni przed duplikacją w SQLite (każdy sync robi `clearLectures()` + insert loop na auto-incremented ID). Nie obchodź tego mechanizmu wywołując prywatne `_runLecturesSync`.
 
 **Fetchowanie zajęć z SQLite:**
