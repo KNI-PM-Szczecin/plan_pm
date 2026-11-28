@@ -661,8 +661,13 @@ class _LectureState extends State<Lecture> {
                                         color: detailsBoxColor,
                                         shape: LectureInfoBox.shape,
                                         onTap: () => _openNoteEditor(noteDot),
-                                        child: SizedBox(
-                                          height: 48,
+                                        child: Container(
+                                          constraints: const BoxConstraints(
+                                            minHeight: 48,
+                                          ),
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 8,
+                                          ),
                                           child: Row(
                                             mainAxisAlignment:
                                                 MainAxisAlignment.center,
@@ -673,11 +678,15 @@ class _LectureState extends State<Lecture> {
                                                 size: 18,
                                                 color: textColor,
                                               ),
-                                              Text(
-                                                l10n.noteAdd,
-                                                style: AppTextStyle
-                                                    .subheadlineEmphasized
-                                                    .copyWith(color: textColor),
+                                              Flexible(
+                                                child: Text(
+                                                  l10n.noteAdd,
+                                                  style: AppTextStyle
+                                                      .subheadlineEmphasized
+                                                      .copyWith(
+                                                        color: textColor,
+                                                      ),
+                                                ),
                                               ),
                                             ],
                                           ),
@@ -771,8 +780,11 @@ class _RemarkIcon extends StatelessWidget {
           height: 18,
           alignment: Alignment.center,
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          // Ikona, nie tekst: nie rośnie z czcionką systemu, inaczej
+          // wychodzi poza kółko 18 pt.
           child: Text(
             'i',
+            textScaler: TextScaler.noScaling,
             style: AppTextStyle.caption1Emphasized.copyWith(
               color: glyph,
               height: 1,

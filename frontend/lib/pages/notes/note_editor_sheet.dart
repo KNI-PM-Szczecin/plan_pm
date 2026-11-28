@@ -149,8 +149,8 @@ class _NoteEditorSheetState extends State<NoteEditorSheet> {
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: SizedBox(
-                height: 56,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 56),
                 child: Row(
                   children: [
                     AppCircleButton(

@@ -300,7 +300,8 @@ class _ActiveBadge extends StatelessWidget {
   }
 }
 
-/// Pigułka „Szablony" nad listą zajęć (makieta 2c): 30 pt, pole dotyku 44 pt.
+/// Pigułka „Szablony" nad listą zajęć (makieta 2c): 30 pt (rośnie z
+/// powiększonym tekstem systemu), pole dotyku 44 pt.
 /// Tekst i ikona w akcencie w ciemnym motywie, w kolorze tekstu w jasnym —
 /// niebieski na jasnoszarym nie trzyma kontrastu 4,5:1.
 class PlanTemplatesButton extends StatelessWidget {
@@ -321,8 +322,8 @@ class PlanTemplatesButton extends StatelessWidget {
           shape: const StadiumBorder(),
           onTap: open,
           child: Container(
-            height: 30,
-            padding: const EdgeInsets.fromLTRB(10, 0, 12, 0),
+            constraints: const BoxConstraints(minHeight: 30),
+            padding: const EdgeInsets.fromLTRB(10, 4, 12, 4),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               spacing: 6,
