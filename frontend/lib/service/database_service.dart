@@ -89,6 +89,21 @@ class DatabaseService {
     return _db!;
   }
 
+  /// `ALTER TABLE … ADD COLUMN` tylko, gdy kolumny jeszcze nie ma. Baza
+  /// mogła ją już mieć przy niższym numerze wersji — starsza wersja
+  /// aplikacji otwarta na nowszej bazie (np. build z innego brancha na tym
+  /// samym urządzeniu) obniża numer, ale kolumn nie usuwa, i migracja
+  /// padała na „duplicate column name", a z nią cały odczyt bazy.
+  static Future<void> _addColumnIfMissing(
+    Database db,
+    String column,
+    String type,
+  ) async {
+    final columns = await db.rawQuery('PRAGMA table_info($_lecturesTableName)');
+    if (columns.any((c) => c['name'] == column)) return;
+    await db.execute('ALTER TABLE $_lecturesTableName ADD COLUMN $column $type');
+  }
+
   /// Testy: zamyka bazę i otwiera kolejną od zera.
   @visibleForTesting
   Future<void> resetForTest() async {
@@ -107,15 +122,15 @@ class DatabaseService {
       version: dbVersion,
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
-          await db.execute('ALTER TABLE $_lecturesTableName ADD COLUMN $_lecturesProgramNameColumnName TEXT');
-          await db.execute('ALTER TABLE $_lecturesTableName ADD COLUMN $_lecturesYearColumnName INTEGER');
-          await db.execute('ALTER TABLE $_lecturesTableName ADD COLUMN $_lecturesDegreeLevelColumnName TEXT');
+          await _addColumnIfMissing(db, _lecturesProgramNameColumnName, 'TEXT');
+          await _addColumnIfMissing(db, _lecturesYearColumnName, 'INTEGER');
+          await _addColumnIfMissing(db, _lecturesDegreeLevelColumnName, 'TEXT');
         }
         if (oldVersion < 3) {
           // Stare wiersze nie wiedzą, do którego szablonu należą — start i
           // tak synchronizuje plan od nowa.
           await db.delete(_lecturesTableName);
-          await db.execute('ALTER TABLE $_lecturesTableName ADD COLUMN $_lecturesTemplateIdColumnName TEXT');
+          await _addColumnIfMissing(db, _lecturesTemplateIdColumnName, 'TEXT');
         }
       },
       onCreate: (db, version) async {

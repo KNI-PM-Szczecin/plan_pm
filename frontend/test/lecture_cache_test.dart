@@ -147,4 +147,32 @@ void main() {
     await db.replaceTemplateLectures('a', [_lecture('Fizyka')]);
     expect((await db.fetchLectures()).single.name, 'Fizyka');
   });
+
+  test('baza v2, która już ma template_id (obniżona przez starszy build), '
+      'otwiera się', () async {
+    await db.resetForTest();
+    final path = join(await getDatabasesPath(), 'master_db.db');
+    final old = await openDatabase(
+      path,
+      version: 2,
+      onCreate: (d, _) async {
+        await d.execute('''
+          CREATE TABLE lectures (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL,
+            start_time TEXT, end_time TEXT, room TEXT, building TEXT,
+            location TEXT, professor TEXT, group_name TEXT, duration TEXT,
+            date INTEGER, notes TEXT, program_name TEXT, year INTEGER,
+            degree_level TEXT, template_id TEXT)''');
+        await d.execute('''
+          CREATE TABLE news (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, created_at INTEGER NOT NULL,
+            title TEXT, content TEXT, messageType TEXT, image_url TEXT)''');
+      },
+    );
+    await old.close();
+
+    expect(await db.fetchLectures(), isEmpty);
+    await db.replaceTemplateLectures('a', [_lecture('Fizyka')]);
+    expect((await db.fetchLectures()).single.name, 'Fizyka');
+  });
 }
