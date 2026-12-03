@@ -109,6 +109,28 @@ class BackendService {
     );
   }
 
+  /// Id planu aktywnego studenta na plany.am.szczecin.pl
+  /// (`/Plany/PlanyTokow/{id}`) — po tych samych polach, po których
+  /// [fetchLectures] pobiera zajęcia. Kilka toków pod jednym planem (np.
+  /// semestr zimowy i letni) — najwyższe id, czyli najnowszy plan. `null`, gdy
+  /// baza go nie zna (plan sprzed zapisywania id) albo to nie student.
+  Future<int?> fetchActivePlanFlowId() async {
+    if (AppModeManager.current != AppMode.student) return null;
+    final row = await _client
+        .from("programs")
+        .select("flowId")
+        .eq("programType", Student.studyMode?.programType ?? "S")
+        .eq("name", Student.specialisation ?? Student.degreeCourse ?? "")
+        .eq("year", Student.year ?? 0)
+        .eq("degreeLevel", Student.degreeLevel ?? "")
+        .not("flowId", "is", null)
+        .order("flowId", ascending: false)
+        .limit(1)
+        .maybeSingle()
+        .retry(enabled: false);
+    return row?["flowId"] as int?;
+  }
+
   Future<List<LectureModel>> _fetchStudentLectures({
     required String programType,
     required String programName,

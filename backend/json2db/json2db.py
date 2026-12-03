@@ -218,7 +218,7 @@ class json2db:
             else:
                 final_year = current_academic_start_year - programs_year + 1
             
-            query.append({
+            row = {
                 "name": program["name"],
                 "programType": program["program_type"],
                 "degreeLevel": program["degree_level"],
@@ -226,8 +226,21 @@ class json2db:
                 "academicYear": program["academic_year"],
                 "courseLength": float(program["course_length"]),
                 "year": final_year
-            })
-        _ = self.db.table("programs").upsert(query, on_conflict="name, programType, degreeLevel, language, academicYear").execute()
+            }
+            # Id planu na plany.am.szczecin.pl — link do oficjalnego planu w
+            # aplikacji. Tylko gdy parser go podał (stary parser.json nie ma).
+            if program.get("flow_id") is not None:
+                row["flowId"] = program["flow_id"]
+            query.append(row)
+        # Osobno wiersze z id i bez: zbiorczy upsert wstawia brakujące kolumny
+        # jako NULL, więc wspólna paczka kasowałaby znane już id planu.
+        on_conflict = "name, programType, degreeLevel, language, academicYear"
+        for batch in (
+            [row for row in query if "flowId" in row],
+            [row for row in query if "flowId" not in row],
+        ):
+            if batch:
+                _ = self.db.table("programs").upsert(batch, on_conflict=on_conflict).execute()
         self.log(f"Wpisano {len(query)} toków do bazy.")
         return len(query)
         

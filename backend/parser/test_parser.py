@@ -334,3 +334,50 @@ def test_plan_457_duplicate_room_not_none(scrapper_output):
         f"{len(bad)} klas planu 457 z niepustą salą ma room=None po parsowaniu.\n"
         f"Przykłady: { [(sala_by_time[c['startTime']], c) for c in bad[:3]] }"
     )
+
+
+# --- Id planu (flow_id) na plany.am.szczecin.pl ---
+
+def _row(plan, flow_id=None, subject="Matematyka"):
+    row = {
+        "Plan dla toku": plan,
+        "Data zajęć": "2025.01.20 poniedziałek",
+        "Czas od": "9:45",
+        "Czas do": "10:30",
+        "Liczba godzin": "1h00m",
+        "Grupy": "L01",
+        "Przedmiot": subject,
+        "Forma zajęć": "Wykład",
+        "Sala": "Żołnierska 5",
+        "Prowadzący": "dr inż. Jan Kowalski",
+        "Forma zaliczenia": "Zaliczenie ocena",
+        "Uwagi": "",
+    }
+    if flow_id is not None:
+        row["flow_id"] = flow_id
+    return row
+
+
+def _parse(tmp_path, rows):
+    (tmp_path / "scrapper.json").write_text(json.dumps(rows), encoding="utf-8")
+    Parser(input="scrapper.json", output=str(tmp_path)).run()
+    return json.loads((tmp_path / "parser.json").read_text(encoding="utf-8"))
+
+
+def test_program_carries_flow_id_and_classes_do_not(tmp_path):
+    """Aplikacja linkuje do /Plany/PlanyTokow/{flow_id} — id musi dojść do
+    tabeli programs, a nie zaśmiecać zajęć."""
+    out = _parse(tmp_path, [_row("Informatyka S inż. 3.50 2024/2025 zima", 478)])
+    assert out["programs"][0]["flow_id"] == 478
+    assert all("flow_id" not in c for c in out["classes"])
+
+
+def test_same_plan_name_under_two_ids_keeps_the_newest(tmp_path):
+    plan = "Hydrografia S inż. 3.50 2024/2025 zima"
+    out = _parse(tmp_path, [_row(plan, 412), _row(plan, 455, subject="Fizyka")])
+    assert out["programs"][0]["flow_id"] == 455
+
+
+def test_old_scrapper_output_without_flow_id_still_parses(tmp_path):
+    out = _parse(tmp_path, [_row("Informatyka S inż. 3.50 2024/2025 zima")])
+    assert "flow_id" not in out["programs"][0]

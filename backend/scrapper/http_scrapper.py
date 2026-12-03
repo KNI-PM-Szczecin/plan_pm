@@ -150,6 +150,9 @@ def fetch_plan_http(flow_id, zaz_button=2):
             if len(cells) >= 12:
                 entry = {
                     "Plan dla toku": tok,
+                    # Id planu na plany.am.szczecin.pl (/Plany/PlanyTokow/{id})
+                    # — aplikacja linkuje pod nim do oficjalnego planu.
+                    "flow_id": int(flow_id),
                     "Data zajęć": current_date,
                     "Czas od": cells[0].get_text(strip=True),
                     "Czas do": cells[1].get_text(strip=True),

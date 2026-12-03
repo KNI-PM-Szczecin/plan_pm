@@ -209,6 +209,16 @@ zapisuje `unofficial_notice_acknowledged`; `app_initialization.dart` pokazuje go
 raz każdemu, kto przeszedł onboarding wcześniej. Stale: `OfficialScheduleNote` pod
 planem i sekcja „Źródło danych" w „O aplikacji". Nie usuwać bez zgody uczelni.
 
+**Link do planu na stronie uczelni:** stopka `OfficialScheduleNote` otwiera plan
+studenta (`/Plany/PlanyTokow/{flowId}`), nie stronę główną. Id toku to
+`programs."flowId"`: mapper zna go dla każdego planu, scrapper dokłada go do
+wpisu, parser trzyma go per „Plan dla toku" (ta sama nazwa pod dwoma id → większe,
+nowsze), a `json2db` wysyła go tylko, gdy jest — osobną paczką, bo bulk upsert
+postgresta bierze sumę kluczy i brakujący zapisałby `NULL`. Aplikacja pyta o
+id przy tapnięciu (`fetchActivePlanFlowId`, 3 s, bez retry); brak id, błąd,
+timeout albo tryb wykładowcy = strona główna. Ekran zastrzeżenia i „O aplikacji"
+zostają przy stronie głównej. Test: `test/official_schedule_link_test.dart`.
+
 **Przełączanie roli w ustawieniach** (`role_info.dart`):
 - Wykładowca → student: `_switchToStudent()` **nie zmienia trybu od razu** — tylko otwiera `InputPage(isRoleSwitch: true)`. Tryb zmienia się dopiero w `GroupSelectionPage.onConfirm/onSkip`.
 - Student → wykładowca: `_switchToLecturer()` → `LecturerSelectionPage` → po wyborze: zmień tryb, sync obu cache.
@@ -471,7 +481,7 @@ cp .env.example .env        # uzupełnij klucze Supabase (jeśli plik istnieje)
 ```
 main.py
   └── Mapper      → odkrywa ID planów (output/mapper.json)
-  └── HttpScrapper → pobiera dane HTML przez POST (output/scrapper.json)
+  └── HttpScrapper → pobiera dane HTML przez POST, dokłada flow_id (output/scrapper.json)
   └── Parser      → normalizuje, deduplikuje, parsuje (output/parser.json)
   └── json2db     → upsertuje do Supabase
 ```

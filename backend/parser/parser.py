@@ -76,6 +76,9 @@ class ScheduleData:
     buildings: list
 
     _programs_set: set = field(default_factory=set, init=False, repr=False)
+    # Nazwa toku → id planu na plany.am.szczecin.pl. Kilka id pod jedną nazwą
+    # (4 z 374, 09.2026) — bierzemy najwyższe, czyli najnowszy plan.
+    _program_flow_ids: dict = field(default_factory=dict, init=False, repr=False)
     _teachers_set: set = field(default_factory=set, init=False, repr=False)
     _subjects_set: set = field(default_factory=set, init=False, repr=False)
     _rooms_set: set = field(default_factory=set, init=False, repr=False)
@@ -114,7 +117,7 @@ class Parser:
 
         print("Cleaning up tok strings")
         self.sched.programs = [
-            self.tokStringToDic(tok)
+            self.programDic(tok)
             for tok in _with_progress(self.sched.programs, "Czyszczenie toków...")
         ]
     
@@ -129,6 +132,15 @@ class Parser:
 
 
 
+
+    def programDic(self, tokString):
+        """Tok jak w [tokStringToDic] + `flow_id`, jeśli scrapper go podał
+        (stary scrapper.json go nie ma — wtedy klucza nie ma też tu)."""
+        program = self.tokStringToDic(tokString)
+        flow_id = self.sched._program_flow_ids.get(tokString)
+        if flow_id is not None:
+            program["flow_id"] = flow_id
+        return program
 
     @staticmethod
     def tokStringToDic(tokString):
@@ -189,6 +201,12 @@ class Parser:
 
 
     def breakDownTok(self, tok):
+        flow_id = tok.pop("flow_id", None)
+        if flow_id is not None:
+            known = self.sched._program_flow_ids.get(tok["Plan dla toku"])
+            self.sched._program_flow_ids[tok["Plan dla toku"]] = (
+                flow_id if known is None else max(known, flow_id)
+            )
         if tok["Plan dla toku"] not in self.sched._programs_set:
             self.sched.programs.append(tok["Plan dla toku"])
             self.sched._programs_set.add(tok["Plan dla toku"])
