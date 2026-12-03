@@ -5,14 +5,16 @@ package com.piotrwittig.plan_pm
 // (test: src/test/kotlin/.../WidgetTitleTest.kt).
 //
 // Zasady:
-// - ostatnie słowo nigdy nie jest skracane;
+// - ostatnie słowo skracamy dopiero na samym końcu, gdy reszta to już inicjały i dalej
+//   się nie mieści („Systemy transportowe" → „S.Transportowe" → „S.T."); nazwa
+//   jednowyrazowa zostaje bez zmian (fallback: ellipsize);
 // - słowa 1–2 znakowe (spójniki, przyimki: „w", „i", „na", skróty jak „VR", „3D",
 //   myślnik „–") zostają dokładnie jak są — wcześniej robiło się z nich „W."/„I."
 //   i „Programowanie w silnikach graficznych i VR" wychodziło „P.W.S.G.I.VR";
 // - tak samo zostają tokeny bez małej litery albo z cyfrą („III", „B+R", „4.0")
 //   i niezaczynające się od litery („(ang.)") — inicjał nic by z nich nie zostawił;
 // - pozostałe słowa skracamy do inicjału OD LEWEJ, po jednym, aż nazwa się zmieści
-//   (najpierw „P. w silnikach graficznych i VR", na końcu „P. w S.G. i VR").
+//   (najpierw „P. w silnikach graficznych i VR", potem „P. w S.G. i VR").
 //
 // Format jak dotąd („Bazy danych" → „B.Danych"): inicjał jest sklejony z następnym
 // inicjałem albo długim słowem, a to słowo dostaje wielką literę (wyznacza granicę).
@@ -29,12 +31,14 @@ internal object WidgetTitle {
         return candidates.firstOrNull(fits) ?: candidates.lastOrNull() ?: name
     }
 
-    // Kolejne wersje nazwy, każda z jednym inicjałem więcej (od lewej). Pusta lista =
-    // nie ma czego skracać (jedno słowo albo same krótkie tokeny).
+    // Kolejne wersje nazwy, każda z jednym inicjałem więcej (od lewej, ostatnie słowo
+    // na samym końcu). Pusta lista = nie ma czego skracać (jedno słowo albo same
+    // krótkie tokeny).
     fun candidates(name: String): List<String> {
         val words = name.trim().split(WHITESPACE).filter { it.isNotEmpty() }
-        val abbreviable = words.indices.filter { it < words.lastIndex && isAbbreviable(words[it]) }
-        return abbreviable.indices.map { n -> join(words, abbreviable.take(n + 1).toSet()) }
+        if (words.size < 2) return emptyList()
+        val order = words.indices.filter { isAbbreviable(words[it]) }
+        return order.indices.map { n -> join(words, order.take(n + 1).toSet()) }
     }
 
     fun isAbbreviable(word: String): Boolean =

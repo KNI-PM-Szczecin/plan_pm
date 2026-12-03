@@ -49,8 +49,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         const val CARD_HEIGHT_DP = 62  // widget_card_height — nominal / fixed-height fallback (pre-API-31)
         const val CARD_GAP_DP    = 5   // widget_card_gap (spacing between cards)
         const val CARD_INSET_DP  = 6   // widget_card_inset (CONSTANT border around the card stack)
-        const val CARD_TEXT_PADDING_DP = 14  // card paddingStart/End in widget_schedule.xml
-        const val TITLE_TEXT_SP = 14f  // widget_name_* textSize (bold) — used to measure titles
         const val RECTOR_ICON_ALLOWANCE_DP = 22  // leading warning icon + drawablePadding on rector titles
         const val LOCATION_MIN_WIDTH_DP = 200  // below this widget width the room is hidden (too narrow to fit)
         // On API 31+ card heights flex slightly within [MIN, MAX] so the stack fills the
@@ -183,21 +181,26 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
 
     // Pixels available to a title = widget width minus the box inset and the card's own
     // horizontal padding, both sides. This is what fitTitle measures names against.
+    // Paddings come from the same dimens the layout uses, rounded to whole pixels by
+    // getDimensionPixelSize exactly like the views do (6dp → 16px, 14dp → 37px at 2.625).
     private fun titleMaxWidthPx(context: Context, widthDp: Int): Float {
-        val contentDp = widthDp - 2 * CARD_INSET_DP - 2 * CARD_TEXT_PADDING_DP
-        return contentDp * context.resources.displayMetrics.density
+        val res = context.resources
+        val widthPx = widthDp * res.displayMetrics.density
+        val insetPx = res.getDimensionPixelSize(R.dimen.widget_card_inset)
+        val paddingPx = res.getDimensionPixelSize(R.dimen.widget_card_text_padding)
+        return widthPx - 2 * insetPx - 2 * paddingPx
     }
 
-    // A Paint configured like the title TextView (14sp, bold) so measureText matches
-    // roughly what the widget will render.
+    // A Paint configured like the title TextView (widget_title_text_size, bold) so
+    // measureText matches what the launcher renders. The size MUST go through
+    // getDimensionPixelSize: TextView rounds textSize to whole pixels (14sp at 2.625 =
+    // 36.75 → 37px), and with hinted glyph advances that 0.25px is not linear — at
+    // 36.75px "Systemy transportowe" measured 361px vs 378px rendered, so it was
+    // judged to fit a 365px title and got ellipsized instead of abbreviated.
     private fun titlePaint(context: Context): Paint {
-        val sizePx = TypedValue.applyDimension(
-            TypedValue.COMPLEX_UNIT_SP, TITLE_TEXT_SP, context.resources.displayMetrics
-        )
-        return Paint().apply {
-            textSize = sizePx
+        return Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = context.resources.getDimensionPixelSize(R.dimen.widget_title_text_size).toFloat()
             typeface = Typeface.DEFAULT_BOLD
-            isAntiAlias = true
         }
     }
 

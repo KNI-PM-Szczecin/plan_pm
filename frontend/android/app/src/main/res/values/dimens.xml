@@ -11,4 +11,12 @@
          ScheduleWidgetProvider.kt, or the card-count math and the visible border drift
          apart. Kept ≤ widget_card_gap-ish so 3 cards still fit a ~3-cell widget. -->
     <dimen name="widget_card_inset">6dp</dimen>
+    <!-- Poziomy padding karty i rozmiar tytułu. Provider czyta je przez
+         getDimensionPixelSize — tak samo jak TextView/LinearLayout — żeby fitTitle
+         mierzył dokładnie to, co narysuje launcher. 14sp przy gęstości 2,625 to
+         36,75 px, a TextView zaokrągla do 37 px; przy pomiarze na 36,75 px hinting
+         dawał 361 px zamiast 378 px i „Systemy transportowe" niesłusznie „mieściło
+         się" (12.2026). -->
+    <dimen name="widget_card_text_padding">14dp</dimen>
+    <dimen name="widget_title_text_size">14sp</dimen>
 </resources>

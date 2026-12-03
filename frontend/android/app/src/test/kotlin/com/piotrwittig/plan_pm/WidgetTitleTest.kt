@@ -22,7 +22,7 @@ class WidgetTitleTest {
 
     @Test
     fun `bazy danych - format bez zmian`() {
-        assertEquals(listOf("B.Danych"), WidgetTitle.candidates("Bazy danych"))
+        assertEquals(listOf("B.Danych", "B.D."), WidgetTitle.candidates("Bazy danych"))
         assertEquals("B.Danych", fitTo("Bazy danych", 8))
     }
 
@@ -53,15 +53,22 @@ class WidgetTitleTest {
     }
 
     @Test
-    fun `ostatnie slowo nigdy nie jest skracane`() {
-        assertEquals("S.Komputerowe", fitTo("Sieci komputerowe", 5))
+    fun `ostatnie slowo skracane dopiero na koncu`() {
+        // Zgłoszenie 12.2026: na wąskim widżecie było „Systemy transporto…".
+        assertEquals(listOf("S.Transportowe", "S.T."), WidgetTitle.candidates("Systemy transportowe"))
+        assertEquals("S.T.", fitTo("Systemy transportowe", 13))
+        assertEquals("S.Transportowe", fitTo("Systemy transportowe", 14))
+        assertEquals("O.T.Morskiego", fitTo("Ochrona transportu morskiego", 13))
+        assertEquals("O.T.M.", fitTo("Ochrona transportu morskiego", 12))
+        assertEquals("K.M. i G.I.", fitTo("Komunikacja medialna i grafika internetowa", 5))
+        // Ostatni token, którego się nie skraca, zostaje.
         assertEquals("G. 3D", fitTo("Grafika 3D", 3))
     }
 
     @Test
     fun `krotkie slowa zachowuja wielkosc liter`() {
         assertEquals(
-            "P. do A. na I. i Wydziale",
+            "P. do A. na I. i W.",
             WidgetTitle.candidates("Przygotowanie do Analizy na Informatyce i Wydziale").last(),
         )
         assertEquals("M. I", WidgetTitle.candidates("Matematyka I").last())
@@ -71,16 +78,16 @@ class WidgetTitleTest {
     @Test
     fun `akronimy, liczby i nawiasy nie sa skracane`() {
         assertEquals("P. B+R", WidgetTitle.candidates("Projekty B+R").last())
-        assertEquals("P. 4.0 w praktyce", WidgetTitle.candidates("Przemysł 4.0 w praktyce").last())
+        assertEquals("P. 4.0 w P.", WidgetTitle.candidates("Przemysł 4.0 w praktyce").last())
         assertEquals("M. III", WidgetTitle.candidates("Matematyka III").last())
         // „dla" ma 3 litery, więc już idzie do inicjału.
-        assertEquals("J. (ang.) D.Marynarzy", WidgetTitle.candidates("Język (ang.) dla marynarzy").last())
+        assertEquals("J. (ang.) D.M.", WidgetTitle.candidates("Język (ang.) dla marynarzy").last())
     }
 
     @Test
     fun `myslnik zostaje osobnym tokenem`() {
         assertEquals(
-            "P.P.S.W.T. i R. – P. i wymagania",
+            "P.P.S.W.T. i R. – P. i W.",
             WidgetTitle.candidates(
                 "Podstawy prawne, system wspierania termomodernizacji i remontów – przepisy i wymagania"
             ).last(),
