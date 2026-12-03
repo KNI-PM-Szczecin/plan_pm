@@ -1,5 +1,6 @@
 // Wybór roli — lista Student / Wykładowca i przycisk „Dalej". Pierwszy krok
-// onboardingu oraz dodawania i edycji szablonu planu ([PlanFlowTarget]).
+// onboardingu i dodawania szablonu planu ([PlanFlowTarget]); edycja szablonu
+// go pomija (rola szablonu jest znana).
 // Ścieżka studenta: (onboarding: ustawia tryb) → [InputPage].
 // Ścieżka wykładowcy: pobiera listę → [LecturerSelectionPage] →
 // [applyLecturerSelection] albo [finishTemplateFlow].
@@ -24,6 +25,43 @@ import 'package:plan_pm/l10n/app_localizations.dart';
 import 'package:plan_pm/pages/lecturer/lecturer_selection_page.dart';
 import 'package:plan_pm/pages/welcome/input_page.dart';
 
+/// Wybór wykładowcy dla [target]: z ekranu roli i prosto z „Edytuj"
+/// szablonu wykładowcy (edycja nie pyta o rolę — tę zmienia się nowym
+/// szablonem).
+void pushLecturerSelection(
+  BuildContext context,
+  PlanFlowTarget target,
+  List<LecturerItem> lecturers,
+) {
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => LecturerSelectionPage(
+        lecturers: lecturers,
+        initialSelectionId: switch (target) {
+          TemplateTarget(:final editing?) => editing.lecturer?.id,
+          _ => null,
+        },
+        onContinue: (selected) => switch (target) {
+          ActivePlanTarget() => applyLecturerSelection(context, selected),
+          TemplateTarget() => finishTemplateFlow(
+            context,
+            target,
+            PlanTemplate.lecturer(
+              id: '',
+              plan: LecturerPlan(
+                id: selected.id,
+                name: selected.name,
+                title: selected.title,
+              ),
+            ),
+          ),
+        },
+      ),
+    ),
+  );
+}
+
 class RoleSelectionPage extends StatefulWidget {
   const RoleSelectionPage({
     super.key,
@@ -37,10 +75,7 @@ class RoleSelectionPage extends StatefulWidget {
 }
 
 class _RoleSelectionPageState extends State<RoleSelectionPage> {
-  late AppMode _selected = switch (widget.target) {
-    TemplateTarget(:final editing?) => editing.role,
-    _ => AppMode.student,
-  };
+  AppMode _selected = AppMode.student;
 
   /// Trwa pobieranie listy wykładowców — przycisk pokazuje spinner.
   bool _loading = false;
@@ -77,34 +112,7 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> {
       if (mounted) setState(() => _loading = false);
     }
     if (lecturers == null || !mounted) return;
-    final loaded = lecturers;
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => LecturerSelectionPage(
-          lecturers: loaded,
-          initialSelectionId: switch (target) {
-            TemplateTarget(:final editing?) => editing.lecturer?.id,
-            _ => null,
-          },
-          onContinue: (selected) => switch (target) {
-            ActivePlanTarget() => applyLecturerSelection(context, selected),
-            TemplateTarget() => finishTemplateFlow(
-              context,
-              target,
-              PlanTemplate.lecturer(
-                id: '',
-                plan: LecturerPlan(
-                  id: selected.id,
-                  name: selected.name,
-                  title: selected.title,
-                ),
-              ),
-            ),
-          },
-        ),
-      ),
-    );
+    pushLecturerSelection(context, target, lecturers);
   }
 
   Widget _roleRow(AppMode mode, String title, String subtitle) {

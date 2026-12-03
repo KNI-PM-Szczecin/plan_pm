@@ -1,7 +1,7 @@
 // Ekran szablonów działa jak inne ekrany wyboru: tapnięcie karty ją
 // zaznacza, a na dole jest „Zatwierdź". „Dodaj szablon" nie siedzi na dole
 // (z przyzwyczajenia wciska się tam zatwierdzenie) — jest pod „+" w pasku
-// i w kafelku na końcu listy.
+// i w kafelku na końcu listy. „Edytuj" pomija wybór roli.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -13,6 +13,9 @@ import 'package:plan_pm/global/widgets/app_button.dart';
 import 'package:plan_pm/global/widgets/app_radio_indicator.dart';
 import 'package:plan_pm/l10n/app_localizations.dart';
 import 'package:plan_pm/pages/templates/plan_templates_page.dart';
+import 'package:plan_pm/pages/welcome/group_selection_page.dart';
+import 'package:plan_pm/pages/welcome/input_page.dart';
+import 'package:plan_pm/pages/welcome/role_selection_page.dart';
 
 PlanTemplate _template(String id, String course) => PlanTemplate.student(
   id: id,
@@ -113,5 +116,21 @@ void main() {
 
     expect(find.byType(PlanTemplatesPage), findsNothing);
     expect(planTemplatesNotifier.value.activeId, 'a');
+  });
+
+  testWidgets('„Edytuj" studenta: od razu grupy, wstecz do kierunku', (
+    tester,
+  ) async {
+    await _open(tester);
+    await tester.tap(find.text('Edytuj').first);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(GroupSelectionPage), findsOneWidget);
+    expect(find.byType(RoleSelectionPage), findsNothing);
+
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(InputPage), findsOneWidget);
+    expect(find.byType(RoleSelectionPage), findsNothing);
   });
 }

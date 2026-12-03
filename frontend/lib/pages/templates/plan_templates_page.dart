@@ -5,21 +5,24 @@
 // pastylki, „Aktywny" przy bieżącym planie i „Edytuj"; X usuwa (nie ma go,
 // gdy został jeden szablon). Tapnięcie karty ją zaznacza, a „Zatwierdź" na
 // dole przełącza na zaznaczony szablon i wraca do planu — jak w innych
-// ekranach wyboru, gdzie dolny przycisk zatwierdza. „Dodaj szablon" i
-// „Edytuj" prowadzą przez zwykły wybór roli i planu ([RoleSelectionPage]
-// z [TemplateTarget]) — po zakończeniu wracamy tu, a przerwanie niczego nie
-// zmienia.
+// ekranach wyboru, gdzie dolny przycisk zatwierdza. „Dodaj szablon" prowadzi
+// przez zwykły wybór roli i planu ([RoleSelectionPage] z [TemplateTarget]),
+// „Edytuj" pomija wybór roli: student od razu na grupach (wstecz = kierunek),
+// wykładowca od razu na liście prowadzących. Po zakończeniu wracamy tu,
+// a przerwanie niczego nie zmienia.
 //
 // „Dodaj szablon" to „+" w pasku i kafelek na końcu listy, nigdy przycisk
 // na dole ekranu: tam jest „Zatwierdź", a z przyzwyczajenia wciska się go,
 // żeby zatwierdzić wybór.
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:plan_pm/api/models/lecturer_item.dart';
 import 'package:plan_pm/global/models/app_mode.dart';
 import 'package:plan_pm/global/models/plan_template.dart';
 import 'package:plan_pm/global/notifiers/notifiers.dart';
 import 'package:plan_pm/global/theme/colors.dart';
 import 'package:plan_pm/global/theme/typography.dart';
+import 'package:plan_pm/global/utils/lecturer_flow.dart';
 import 'package:plan_pm/global/utils/plan_template_flow.dart';
 import 'package:plan_pm/global/utils/routing.dart';
 import 'package:plan_pm/global/utils/study_labels.dart';
@@ -35,6 +38,8 @@ import 'package:plan_pm/global/widgets/app_radio_indicator.dart';
 import 'package:plan_pm/global/widgets/app_tap_target.dart';
 import 'package:plan_pm/global/widgets/back_button.dart';
 import 'package:plan_pm/l10n/app_localizations.dart';
+import 'package:plan_pm/pages/welcome/group_selection_page.dart';
+import 'package:plan_pm/pages/welcome/input_page.dart';
 import 'package:plan_pm/pages/welcome/role_selection_page.dart';
 import 'package:plan_pm/service/group_categories.dart';
 
@@ -103,6 +108,35 @@ class _PlanTemplatesPageState extends State<PlanTemplatesPage> {
     Navigator.push(context, appRoute((_) => RoleSelectionPage(target: target)));
   }
 
+  /// Szablon, dla którego „Edytuj" pobiera listę wykładowców (spinner).
+  String? _loadingEditId;
+
+  /// Edycja pomija wybór roli — rola szablonu jest znana. Student ląduje
+  /// od razu na grupach, a pod nimi leży wybór kierunku (wstecz = zmiana
+  /// kierunku/roku); wykładowca — na liście prowadzących.
+  Future<void> _edit(BuildContext context, PlanTemplate template) async {
+    final target = TemplateTarget(editing: template);
+    final student = template.student;
+    if (template.role == AppMode.student && student != null) {
+      final navigator = Navigator.of(context);
+      navigator.push(appRoute((_) => InputPage(target: target)));
+      navigator.push(
+        appRoute((_) => GroupSelectionPage(target: target, plan: student)),
+      );
+      return;
+    }
+    if (_loadingEditId != null) return;
+    setState(() => _loadingEditId = template.id);
+    final List<LecturerItem>? lecturers;
+    try {
+      lecturers = await loadLecturers(context);
+    } finally {
+      if (mounted) setState(() => _loadingEditId = null);
+    }
+    if (lecturers == null || !context.mounted) return;
+    pushLecturerSelection(context, target, lecturers);
+  }
+
   Future<void> _delete(BuildContext context, PlanTemplate template) async {
     final l10n = AppLocalizations.of(context)!;
     final confirmed = await showAppConfirmDialog(
@@ -167,10 +201,8 @@ class _PlanTemplatesPageState extends State<PlanTemplatesPage> {
                             _selectedId = template.id;
                             _selectedFrom = state.activeId;
                           }),
-                          onEdit: () => _startFlow(
-                            context,
-                            TemplateTarget(editing: template),
-                          ),
+                          editLoading: template.id == _loadingEditId,
+                          onEdit: () => _edit(context, template),
                           onDelete: canDelete
                               ? () => _delete(context, template)
                               : null,
@@ -206,6 +238,7 @@ class _TemplateCard extends StatelessWidget {
     required this.onSelect,
     required this.onEdit,
     required this.onDelete,
+    this.editLoading = false,
   });
 
   final PlanTemplate template;
@@ -217,6 +250,9 @@ class _TemplateCard extends StatelessWidget {
   final bool selected;
   final VoidCallback onSelect;
   final VoidCallback onEdit;
+
+  /// „Edytuj" szablonu wykładowcy pobiera listę prowadzących — spinner.
+  final bool editLoading;
 
   /// `null` = ostatni szablon, X nie jest pokazywany.
   final VoidCallback? onDelete;
@@ -317,6 +353,7 @@ class _TemplateCard extends StatelessWidget {
                     size: AppButtonSize.small,
                     variant: AppButtonVariant.gray,
                     expand: false,
+                    isLoading: editLoading,
                     onPressed: onEdit,
                   ),
                 ],

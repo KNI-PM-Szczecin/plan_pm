@@ -368,6 +368,10 @@ z `PlanFlowTarget`: `TemplateTarget` nie pisze do ustawień, oddaje szkic do
 `finishTemplateFlow` (nowy szablon = aktywny; edycja nie aktywuje) i wraca
 `popUntil` na listę. Nie zapisuj planu z ekranów przepływu z pominięciem
 celu — przerwanie przepływu szablonu ma niczego nie zmieniać.
+Wybór roli jest tylko przy **dodawaniu**. „Edytuj" go pomija (rola szablonu
+jest znana): student ląduje od razu na grupach, z `InputPage` pod spodem
+(wstecz = zmiana kierunku/roku), wykładowca od razu na liście prowadzących
+(`pushLecturerSelection`, spinner na „Edytuj" w trakcie pobierania).
 Ekran szablonów działa jak inne ekrany wyboru: tapnięcie karty ją zaznacza
 (kółko + obramowanie), „Aktywny" zostaje przy bieżącym planie, a na dole jest
 **„Zatwierdź"** — przełącza na zaznaczony (`activatePlanTemplate` bez czekania
