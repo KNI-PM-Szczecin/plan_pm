@@ -2,14 +2,17 @@
 // Wejście: przycisk „Szablony" nad listą zajęć ([PlanTemplatesButton]).
 //
 // Karta szablonu: rola, nazwa i podtytuł liczone z danych, grupy jako
-// pastylki, „Aktywny" albo „Użyj" i „Edytuj"; X usuwa (nie ma go, gdy został
-// jeden szablon). „Dodaj szablon" i „Edytuj" prowadzą przez zwykły wybór roli
-// i planu ([RoleSelectionPage] z [TemplateTarget]) — po zakończeniu wracamy
-// tu, a przerwanie niczego nie zmienia.
+// pastylki, „Aktywny" przy bieżącym planie i „Edytuj"; X usuwa (nie ma go,
+// gdy został jeden szablon). Tapnięcie karty ją zaznacza, a „Zatwierdź" na
+// dole przełącza na zaznaczony szablon i wraca do planu — jak w innych
+// ekranach wyboru, gdzie dolny przycisk zatwierdza. „Dodaj szablon" i
+// „Edytuj" prowadzą przez zwykły wybór roli i planu ([RoleSelectionPage]
+// z [TemplateTarget]) — po zakończeniu wracamy tu, a przerwanie niczego nie
+// zmienia.
 //
-// „Dodaj szablon" to „+" w pasku i kafelek na końcu listy, nigdy pełny
-// przycisk na dole ekranu: w przepływach aplikacji dolny przycisk
-// zatwierdza wybór, więc z przyzwyczajenia wciskano go zamiast „Użyj".
+// „Dodaj szablon" to „+" w pasku i kafelek na końcu listy, nigdy przycisk
+// na dole ekranu: tam jest „Zatwierdź", a z przyzwyczajenia wciska się go,
+// żeby zatwierdzić wybór.
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:plan_pm/global/models/app_mode.dart';
@@ -21,12 +24,14 @@ import 'package:plan_pm/global/utils/plan_template_flow.dart';
 import 'package:plan_pm/global/utils/routing.dart';
 import 'package:plan_pm/global/utils/study_labels.dart';
 import 'package:plan_pm/global/widgets/app_bar.dart';
+import 'package:plan_pm/global/widgets/app_bottom_actions.dart';
 import 'package:plan_pm/global/widgets/app_button.dart';
 import 'package:plan_pm/global/widgets/app_circle_button.dart';
 import 'package:plan_pm/global/widgets/app_dialog.dart';
 import 'package:plan_pm/global/widgets/app_group_chip.dart';
 import 'package:plan_pm/global/widgets/app_grouped_section.dart';
 import 'package:plan_pm/global/widgets/app_pressable.dart';
+import 'package:plan_pm/global/widgets/app_radio_indicator.dart';
 import 'package:plan_pm/global/widgets/app_tap_target.dart';
 import 'package:plan_pm/global/widgets/back_button.dart';
 import 'package:plan_pm/l10n/app_localizations.dart';
@@ -54,7 +59,7 @@ String? planTemplateSubtitle(PlanTemplate template, AppLocalizations l10n) {
   ].join(", ");
 }
 
-class PlanTemplatesPage extends StatelessWidget {
+class PlanTemplatesPage extends StatefulWidget {
   const PlanTemplatesPage({super.key});
 
   /// Trasa z nazwą — przepływ dodawania/edycji wraca na nią przez `popUntil`.
@@ -63,11 +68,39 @@ class PlanTemplatesPage extends StatelessWidget {
     settings: const RouteSettings(name: TemplateTarget.listRoute),
   );
 
+  @override
+  State<PlanTemplatesPage> createState() => _PlanTemplatesPageState();
+}
+
+class _PlanTemplatesPageState extends State<PlanTemplatesPage> {
+  /// Zaznaczony szablon; `null` albo usunięty = aktywny.
+  String? _selectedId;
+
+  /// Aktywny przy ostatnim zaznaczeniu. Gdy aktywny zmieni się sam (nowy
+  /// szablon jest od razu aktywny, usunięcie aktywnego), zaznaczenie wraca
+  /// na niego — inaczej „Zatwierdź" przełączyłby z powrotem na stary.
+  String? _selectedFrom;
+
+  String? _selected(PlanTemplatesState state) {
+    if (_selectedFrom != state.activeId) _selectedId = null;
+    final id = _selectedId;
+    if (id != null && state.templates.any((t) => t.id == id)) return id;
+    return state.activeId;
+  }
+
+  /// Przełącza na zaznaczony szablon i od razu wraca do planu — plan
+  /// szablonu jest już w bazie, a świeży dociąga się w tle.
+  void _confirm(PlanTemplatesState state) {
+    final selectedId = _selected(state);
+    if (selectedId != null && selectedId != state.activeId) {
+      final template = state.templates.firstWhere((t) => t.id == selectedId);
+      activatePlanTemplate(context, template);
+    }
+    Navigator.of(context).pop();
+  }
+
   void _startFlow(BuildContext context, TemplateTarget target) {
-    Navigator.push(
-      context,
-      appRoute((_) => RoleSelectionPage(target: target)),
-    );
+    Navigator.push(context, appRoute((_) => RoleSelectionPage(target: target)));
   }
 
   Future<void> _delete(BuildContext context, PlanTemplate template) async {
@@ -106,42 +139,56 @@ class PlanTemplatesPage extends StatelessWidget {
         valueListenable: planTemplatesNotifier,
         builder: (context, state, _) {
           final canDelete = state.templates.length > 1;
-          return ListView(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              4,
-              16,
-              16 + MediaQuery.paddingOf(context).bottom,
-            ),
+          final selectedId = _selected(state);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                child: Text(
-                  l10n.templatesIntro,
-                  style: AppTextStyle.subheadline.copyWith(
-                    color: AppColor.labelSecondary,
-                  ),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                      child: Text(
+                        l10n.templatesIntro,
+                        style: AppTextStyle.subheadline.copyWith(
+                          color: AppColor.labelSecondary,
+                        ),
+                      ),
+                    ),
+                    for (final template in state.templates)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: _TemplateCard(
+                          template: template,
+                          active: template.id == state.activeId,
+                          selected: template.id == selectedId,
+                          onSelect: () => setState(() {
+                            _selectedId = template.id;
+                            _selectedFrom = state.activeId;
+                          }),
+                          onEdit: () => _startFlow(
+                            context,
+                            TemplateTarget(editing: template),
+                          ),
+                          onDelete: canDelete
+                              ? () => _delete(context, template)
+                              : null,
+                        ),
+                      ),
+                    _AddTemplateTile(
+                      label: l10n.templateAdd,
+                      onTap: () => _startFlow(context, const TemplateTarget()),
+                    ),
+                  ],
                 ),
               ),
-              for (final template in state.templates)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: _TemplateCard(
-                    template: template,
-                    active: template.id == state.activeId,
-                    onUse: () => activatePlanTemplate(context, template),
-                    onEdit: () => _startFlow(
-                      context,
-                      TemplateTarget(editing: template),
-                    ),
-                    onDelete: canDelete
-                        ? () => _delete(context, template)
-                        : null,
-                  ),
+              AppBottomActions(
+                showDivider: true,
+                primary: AppButton(
+                  label: l10n.templateConfirm,
+                  onPressed: () => _confirm(state),
                 ),
-              _AddTemplateTile(
-                label: l10n.templateAdd,
-                onTap: () => _startFlow(context, const TemplateTarget()),
               ),
             ],
           );
@@ -155,14 +202,20 @@ class _TemplateCard extends StatelessWidget {
   const _TemplateCard({
     required this.template,
     required this.active,
-    required this.onUse,
+    required this.selected,
+    required this.onSelect,
     required this.onEdit,
     required this.onDelete,
   });
 
   final PlanTemplate template;
+
+  /// Bieżący plan aplikacji — odznaka „Aktywny".
   final bool active;
-  final VoidCallback onUse;
+
+  /// Zaznaczony do zatwierdzenia — kółko wyboru i obramowanie w akcencie.
+  final bool selected;
+  final VoidCallback onSelect;
   final VoidCallback onEdit;
 
   /// `null` = ostatni szablon, X nie jest pokazywany.
@@ -177,99 +230,100 @@ class _TemplateCard extends StatelessWidget {
         ? l10n.templateRoleLecturer
         : l10n.templateRoleStudent;
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: ShapeDecoration(
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: AppPressable(
         color: AppColor.groupedSurface,
+        feedback: AppPressFeedback.highlight,
         shape: RoundedSuperellipseBorder(
           borderRadius: BorderRadius.circular(AppGroupedSection.radius),
-          side: active
+          side: selected
               ? BorderSide(color: AppColor.primary, width: 1.5)
-              : BorderSide.none,
+              : BorderSide(color: Colors.transparent, width: 1.5),
         ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 14,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 12,
+        onTap: onSelect,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 14,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 2,
-                  children: [
-                    Text(
-                      role.toUpperCase(),
-                      style: AppTextStyle.caption1Emphasized.copyWith(
-                        color: AppColor.labelSecondary,
-                        letterSpacing: 12 * 0.04,
-                      ),
-                    ),
-                    Text(
-                      planTemplateName(template, l10n),
-                      style: AppTextStyle.headline.copyWith(
-                        color: AppColor.onSurface,
-                      ),
-                    ),
-                    if (subtitle != null)
-                      Text(
-                        subtitle,
-                        style: AppTextStyle.subheadline.copyWith(
-                          color: AppColor.labelSecondary,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 12,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: AppRadioIndicator(selected: selected),
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 2,
+                      children: [
+                        Text(
+                          role.toUpperCase(),
+                          style: AppTextStyle.caption1Emphasized.copyWith(
+                            color: AppColor.labelSecondary,
+                            letterSpacing: 12 * 0.04,
+                          ),
                         ),
-                      ),
+                        Text(
+                          planTemplateName(template, l10n),
+                          style: AppTextStyle.headline.copyWith(
+                            color: AppColor.onSurface,
+                          ),
+                        ),
+                        if (subtitle != null)
+                          Text(
+                            subtitle,
+                            style: AppTextStyle.subheadline.copyWith(
+                              color: AppColor.labelSecondary,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (onDelete != null)
+                    AppCircleButton(
+                      icon: LucideIcons.x,
+                      label: l10n.templateDelete,
+                      size: 28,
+                      iconSize: 14,
+                      iconColor: AppColor.labelSecondary,
+                      onTap: onDelete,
+                    ),
+                ],
+              ),
+              // Te same pastylki co „Wybrane grupy" w Ustawieniach; zawijają się,
+              // więc i 18 grup się mieści.
+              if (groups.isNotEmpty)
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final group in groups)
+                      AppGroupChip(label: groupCodeOf(group)),
                   ],
                 ),
-              ),
-              if (onDelete != null)
-                AppCircleButton(
-                  icon: LucideIcons.x,
-                  label: l10n.templateDelete,
-                  size: 28,
-                  iconSize: 14,
-                  iconColor: AppColor.labelSecondary,
-                  onTap: onDelete,
-                ),
-            ],
-          ),
-          // Te same pastylki co „Wybrane grupy" w Ustawieniach; zawijają się,
-          // więc i 18 grup się mieści.
-          if (groups.isNotEmpty)
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final group in groups)
-                  AppGroupChip(label: groupCodeOf(group)),
-              ],
-            ),
-          Row(
-            children: [
-              if (active)
-                _ActiveBadge(label: l10n.templateActive)
-              else
-                AppButton(
-                  label: l10n.templateUse,
-                  size: AppButtonSize.small,
-                  variant: AppButtonVariant.secondary,
-                  expand: false,
-                  onPressed: onUse,
-                ),
-              const Spacer(),
-              AppButton(
-                label: l10n.editButton,
-                icon: LucideIcons.pencil,
-                size: AppButtonSize.small,
-                variant: AppButtonVariant.gray,
-                expand: false,
-                onPressed: onEdit,
+              Row(
+                children: [
+                  if (active) _ActiveBadge(label: l10n.templateActive),
+                  const Spacer(),
+                  AppButton(
+                    label: l10n.editButton,
+                    icon: LucideIcons.pencil,
+                    size: AppButtonSize.small,
+                    variant: AppButtonVariant.gray,
+                    expand: false,
+                    onPressed: onEdit,
+                  ),
+                ],
               ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }

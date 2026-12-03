@@ -760,7 +760,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get templateActive => 'Active';
 
   @override
-  String get templateUse => 'Use';
+  String get templateConfirm => 'Confirm';
 
   @override
   String get templateAdd => 'Add template';

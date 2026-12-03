@@ -277,7 +277,7 @@
   "templateRoleLecturer": "Lecturer",
   "templateStudentName": "{course} · year {year}",
   "templateActive": "Active",
-  "templateUse": "Use",
+  "templateConfirm": "Confirm",
   "templateAdd": "Add template",
   "templateDelete": "Delete template",
   "templateDeleteTitle": "Delete template?",

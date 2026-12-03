@@ -765,7 +765,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get templateActive => 'Активний';
 
   @override
-  String get templateUse => 'Використати';
+  String get templateConfirm => 'Підтвердити';
 
   @override
   String get templateAdd => 'Додати шаблон';

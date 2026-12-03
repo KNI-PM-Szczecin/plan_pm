@@ -765,7 +765,7 @@ class AppLocalizationsPl extends AppLocalizations {
   String get templateActive => 'Aktywny';
 
   @override
-  String get templateUse => 'Użyj';
+  String get templateConfirm => 'Zatwierdź';
 
   @override
   String get templateAdd => 'Dodaj szablon';

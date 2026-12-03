@@ -1462,13 +1462,13 @@ abstract class AppLocalizations {
   /// **'Aktywny'**
   String get templateActive;
 
-  /// plan_templates_page.dart - Button that makes a template active.
+  /// plan_templates_page.dart - Bottom button that switches to the selected template and goes back.
   ///
   /// In pl, this message translates to:
-  /// **'Użyj'**
-  String get templateUse;
+  /// **'Zatwierdź'**
+  String get templateConfirm;
 
-  /// plan_templates_page.dart - Main button at the bottom.
+  /// plan_templates_page.dart - "+" in the app bar and the tile after the last template.
   ///
   /// In pl, this message translates to:
   /// **'Dodaj szablon'**

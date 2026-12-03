@@ -277,7 +277,7 @@
   "templateRoleLecturer": "Викладач",
   "templateStudentName": "{course} · {year} курс",
   "templateActive": "Активний",
-  "templateUse": "Використати",
+  "templateConfirm": "Підтвердити",
   "templateAdd": "Додати шаблон",
   "templateDelete": "Видалити шаблон",
   "templateDeleteTitle": "Видалити шаблон?",

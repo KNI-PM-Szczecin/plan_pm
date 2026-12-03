@@ -847,13 +847,13 @@
   "@templateActive": {
     "description": "plan_templates_page.dart - Badge on the active template."
   },
-  "templateUse": "Użyj",
-  "@templateUse": {
-    "description": "plan_templates_page.dart - Button that makes a template active."
+  "templateConfirm": "Zatwierdź",
+  "@templateConfirm": {
+    "description": "plan_templates_page.dart - Bottom button that switches to the selected template and goes back."
   },
   "templateAdd": "Dodaj szablon",
   "@templateAdd": {
-    "description": "plan_templates_page.dart - Main button at the bottom."
+    "description": "plan_templates_page.dart - \"+\" in the app bar and the tile after the last template."
   },
   "templateDelete": "Usuń szablon",
   "@templateDelete": {
