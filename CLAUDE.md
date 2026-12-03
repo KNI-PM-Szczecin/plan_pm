@@ -325,6 +325,15 @@ przedmiotu + typ zajęć z kodu grupy (`classTypeOf`: tylko kod, nie pula —
 obieralne P0**L**06 to laboratorium). Edytor: `note_editor_sheet.dart` —
 ściągnięcie arkusza `showModalBottomSheet` pomija `PopScope`, dlatego przy
 zmienionej treści arkusz sam przejmuje przeciągnięcie (`maybePop`).
+Przełącznik w edytorze: „Wszystkie zajęcia" (klucz jak wyżej, domyślny) albo
+„Tylko te zajęcia" — `LectureNote.occurrence` (dzień + godzina rozpoczęcia,
+klucz `…|2026-12-03 08:00`), działa jak wyjątek w kalendarzu:
+`noteForLecture` przy tym terminie oddaje wyjątek, przy innych notatkę pary.
+Zapis „Wszystkie zajęcia" z wyjątku nadpisuje notatkę pary i zdejmuje
+wyjątek (`save(replacing:)`). Stary zapis bez `occurrence` = notatka do
+wszystkich zajęć; uszkodzony termin pomija wpis. Karta musi dostać `date`,
+inaczej przełącznika nie ma (szkielet, „Moje notatki" dla notatki pary).
+Testy: `lecture_notes_test.dart`, `note_editor_scope_test.dart`.
 Ciemne pola karty mają 45% (nie 40% z makiety) — test
 `lecture_contrast_test.dart` pilnuje ≥ 4,5:1 na każdym gradiencie; pastel
 zostaje przy ciemnym tekście i jasnych polach.
