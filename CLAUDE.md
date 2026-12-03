@@ -215,9 +215,17 @@ studenta (`/Plany/PlanyTokow/{flowId}`), nie stronę główną. Id toku to
 wpisu, parser trzyma go per „Plan dla toku" (ta sama nazwa pod dwoma id → większe,
 nowsze), a `json2db` wysyła go tylko, gdy jest — osobną paczką, bo bulk upsert
 postgresta bierze sumę kluczy i brakujący zapisałby `NULL`. Aplikacja pyta o
-id przy tapnięciu (`fetchActivePlanFlowId`, 3 s, bez retry); brak id, błąd,
-timeout albo tryb wykładowcy = strona główna. Ekran zastrzeżenia i „O aplikacji"
-zostają przy stronie głównej. Test: `test/official_schedule_link_test.dart`.
+ścieżkę przy tapnięciu (`fetchActiveOfficialPlanPath`, 3 s, bez retry); brak id,
+błąd albo timeout = strona główna. **Wykładowca** dostaje swój plan
+(`/Plany/PlanyProwadzacych/{personId}`): wiersze zajęć niosą tylko nazwisko, więc
+`teachers."personId"` uzupełnia osobny moduł `lecturer_links` — przechodzi strony
+prowadzących na stronie uczelni (id 1–1200, w 12.2026 zajęte 327–789) i dopasowuje
+nagłówek „Plan dla prowadzącego: <tytuł> <imię nazwisko>": najpierw dokładnie
+tytuł + nazwisko, potem samo nazwisko, gdy pasuje do jednej osoby (awans „mgr" →
+„dr inż.", sklejony tytuł z parsera); to samo nazwisko pod dwoma id → większe.
+Upsert pełnych wierszy, tylko zmienionych; mniej niż 50 stron = nic nie zapisuje.
+Ekran zastrzeżenia i „O aplikacji" zostają przy stronie głównej. Testy:
+`test/official_schedule_link_test.dart`, `backend/lecturer_links/test_lecturer_links.py`.
 
 **Przełączanie roli w ustawieniach** (`role_info.dart`):
 - Wykładowca → student: `_switchToStudent()` **nie zmienia trybu od razu** — tylko otwiera `InputPage(isRoleSwitch: true)`. Tryb zmienia się dopiero w `GroupSelectionPage.onConfirm/onSkip`.
@@ -501,6 +509,7 @@ python main.py [--workers N]      # pełny pipeline (domyślnie 10 workerów)
 python -m json2db.json2db --input ./output/parser.json [--clear] [--dry-run]
 python -m structure_updater.structure_updater [--dry-run]
 python -m structure_check.structure_check [--no-notify] [--strict]
+python -m lecturer_links.lecturer_links [--dry-run]   # teachers.personId (link do planu wykładowcy)
 python -m admin.app               # panel admina pod localhost:5050
 python -m mcp_server.server        # MCP server (stdio) do sterowania backendem przez agenta
 ```
@@ -573,7 +582,11 @@ feature/*  ──PR──►  main  ──PR──►  deployment  ──push─
 ### Jenkins — dzienna propagacja ([`Jenkinsfile`](Jenkinsfile))
 
 `Checkout → Set up Python → Scrape → Sanity gate → Load into production →
-Refresh structure → Structure check`. Dwa ostatnie etapy pilnują tego, co widzi
+Refresh structure → Structure check → Lecturer plan links`. Ostatni etap
+(`lecturer_links`) uzupełnia `teachers."personId"` pod link w stopce
+wykładowcy; porażka = `UNSTABLE`, nic nie czyści i nie zgłasza się na Discord
+(`main.py` też go woła, a błąd tylko wypisuje). Etapy `Refresh structure` i
+`Structure check` pilnują tego, co widzi
 student: `structure_updater` odświeża listy w onboardingu (bez tego nowa
 specjalizacja jest niewybieralna), a `structure_check` raportuje plany, których
 nazwa wypadła z drzewka. Żaden z nich nie czyści zajęć — bramka bezpieczeństwa

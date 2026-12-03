@@ -109,13 +109,25 @@ class BackendService {
     );
   }
 
-  /// Id planu aktywnego studenta na plany.am.szczecin.pl
-  /// (`/Plany/PlanyTokow/{id}`) — po tych samych polach, po których
-  /// [fetchLectures] pobiera zajęcia. Kilka toków pod jednym planem (np.
-  /// semestr zimowy i letni) — najwyższe id, czyli najnowszy plan. `null`, gdy
-  /// baza go nie zna (plan sprzed zapisywania id) albo to nie student.
-  Future<int?> fetchActivePlanFlowId() async {
-    if (AppModeManager.current != AppMode.student) return null;
+  /// Ścieżka oficjalnego planu aktywnej roli na plany.am.szczecin.pl:
+  /// student — `/Plany/PlanyTokow/{programs.flowId}` (po tych samych polach,
+  /// po których [fetchLectures] pobiera zajęcia; kilka toków pod jednym
+  /// planem, np. zima i lato — najwyższe id, czyli najnowszy), wykładowca —
+  /// `/Plany/PlanyProwadzacych/{teachers.personId}`. `null`, gdy baza nie zna
+  /// id (wpis sprzed jego zapisywania, nowy wykładowca przed nocnym jobem).
+  Future<String?> fetchActiveOfficialPlanPath() async {
+    if (AppModeManager.current == AppMode.lecturer) {
+      final lecturerId = Lecturer.id;
+      if (lecturerId == null) return null;
+      final row = await _client
+          .from("teachers")
+          .select("personId")
+          .eq("id", lecturerId)
+          .maybeSingle()
+          .retry(enabled: false);
+      final personId = row?["personId"] as int?;
+      return personId == null ? null : "/Plany/PlanyProwadzacych/$personId";
+    }
     final row = await _client
         .from("programs")
         .select("flowId")
@@ -128,7 +140,8 @@ class BackendService {
         .limit(1)
         .maybeSingle()
         .retry(enabled: false);
-    return row?["flowId"] as int?;
+    final flowId = row?["flowId"] as int?;
+    return flowId == null ? null : "/Plany/PlanyTokow/$flowId";
   }
 
   Future<List<LectureModel>> _fetchStudentLectures({
