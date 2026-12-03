@@ -3,6 +3,8 @@
 // przedmiot + typ zajęć występuje w planie aktywnego szablonu (cały plan
 // wczytany do SQLite), i „Poza planem" — pozostałe, np. po zmianie grup,
 // żeby nie przepadły bez śladu. Tap w wiersz otwiera edytor notatki.
+// Notatka do jednych zajęć jest „w planie", gdy plan ma ten termin; w liście
+// stoi pod notatką do wszystkich zajęć pary, z datą przy typie zajęć.
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:plan_pm/api/models/lecture_model.dart';
@@ -23,11 +25,33 @@ import 'package:plan_pm/service/group_categories.dart';
 class MyNotesPage extends StatelessWidget {
   const MyNotesPage({super.key});
 
-  /// Klucze notatek, które mają zajęcia w planie.
+  /// Klucze notatek, które mają zajęcia w planie: pary przedmiot + typ
+  /// i pojedyncze terminy.
   static Set<String> _keysInPlan(List<LectureModel> lectures) => {
-    for (final lecture in lectures)
+    for (final lecture in lectures) ...[
       lectureNoteKey(lecture.name, classTypeOf(lecture.group)),
+      lectureOccurrenceNoteKey(
+        lecture.name,
+        classTypeOf(lecture.group),
+        LectureOccurrence(day: lecture.date, startTime: lecture.startTime),
+      ),
+    ],
   };
+
+  /// Przedmiot, w nim najpierw notatka do wszystkich zajęć, potem terminy
+  /// po kolei.
+  static int _compare(LectureNote a, LectureNote b) {
+    final bySubject = normalizeSubjectName(
+      a.subject,
+    ).compareTo(normalizeSubjectName(b.subject));
+    if (bySubject != 0) return bySubject;
+    final byType = a.classType.index.compareTo(b.classType.index);
+    if (byType != 0) return byType;
+    if (a.occurrence == null || b.occurrence == null) {
+      return a.occurrence == null ? (b.occurrence == null ? 0 : -1) : 1;
+    }
+    return a.occurrence!.start.compareTo(b.occurrence!.start);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -41,12 +65,7 @@ class MyNotesPage extends StatelessWidget {
         return ValueListenableBuilder<Map<String, LectureNote>>(
           valueListenable: lectureNotesNotifier,
           builder: (context, notes, _) {
-            final sorted = notes.values.toList()
-              ..sort(
-                (a, b) => normalizeSubjectName(
-                  a.subject,
-                ).compareTo(normalizeSubjectName(b.subject)),
-              );
+            final sorted = notes.values.toList()..sort(_compare);
             final inPlan = [
               for (final note in sorted)
                 if (inPlanKeys.contains(note.key)) note,
@@ -116,7 +135,10 @@ class _NotesList extends StatelessWidget {
               margin: const EdgeInsets.only(top: 3),
               decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
             ),
-            label: classTypeLabel(note.classType, l10n),
+            label: note.occurrence == null
+                ? classTypeLabel(note.classType, l10n)
+                : '${classTypeLabel(note.classType, l10n)} · '
+                      '${lectureOccurrenceLabel(context, note.occurrence!)}',
             title: note.subject,
             subtitle: note.text,
             subtitleMaxLines: 2,
@@ -125,6 +147,7 @@ class _NotesList extends StatelessWidget {
               context,
               subject: note.subject,
               classType: note.classType,
+              occurrence: note.occurrence,
               dot: LinearGradient(colors: [dot, dot]),
             ),
           ),

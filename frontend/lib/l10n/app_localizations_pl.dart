@@ -681,6 +681,38 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
+  String get noteScopeOneOff => 'Tylko te zajęcia';
+
+  @override
+  String get noteScopeAll => 'Wszystkie zajęcia';
+
+  @override
+  String noteScopeOneOffHint(String date) {
+    return 'Pokaże się tylko przy zajęciach: $date.';
+  }
+
+  @override
+  String noteScopeAllHint(String type) {
+    return 'Pokaże się przy każdych zajęciach z tego przedmiotu ($type).';
+  }
+
+  @override
+  String get noteScopeOneOffOverrides =>
+      'Przy tych zajęciach zastąpi notatkę do wszystkich zajęć.';
+
+  @override
+  String get noteScopeAllReplaces =>
+      'Zastąpi obecną notatkę do wszystkich zajęć.';
+
+  @override
+  String get noteOneOffTitle => 'Notatka do tych zajęć';
+
+  @override
+  String noteDeleteOneOffMessage(String subject, String type, String date) {
+    return 'Notatka do zajęć $subject ($type), $date, zostanie usunięta. Tego nie da się cofnąć.';
+  }
+
+  @override
   String get noteDiscardTitle => 'Odrzucić zmiany?';
 
   @override

@@ -676,6 +676,38 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get noteScopeOneOff => 'Only this class';
+
+  @override
+  String get noteScopeAll => 'All classes';
+
+  @override
+  String noteScopeOneOffHint(String date) {
+    return 'Shows only on the class on $date.';
+  }
+
+  @override
+  String noteScopeAllHint(String type) {
+    return 'Shows on every class of this subject ($type).';
+  }
+
+  @override
+  String get noteScopeOneOffOverrides =>
+      'On this class it replaces your note for all classes.';
+
+  @override
+  String get noteScopeAllReplaces =>
+      'Replaces your current note for all classes.';
+
+  @override
+  String get noteOneOffTitle => 'Note for this class';
+
+  @override
+  String noteDeleteOneOffMessage(String subject, String type, String date) {
+    return 'The note for $subject ($type) on $date will be deleted. This can\'t be undone.';
+  }
+
+  @override
   String get noteDiscardTitle => 'Discard changes?';
 
   @override

@@ -1318,6 +1318,54 @@ abstract class AppLocalizations {
   /// **'Notatka do przedmiotu {subject} ({type}) zostanie usunięta. Tego nie da się cofnąć.'**
   String noteDeleteMessage(String subject, String type);
 
+  /// note_editor_sheet.dart - Segment: the note applies to this single class only.
+  ///
+  /// In pl, this message translates to:
+  /// **'Tylko te zajęcia'**
+  String get noteScopeOneOff;
+
+  /// note_editor_sheet.dart - Segment: the note applies to every class of this subject and class type.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wszystkie zajęcia'**
+  String get noteScopeAll;
+
+  /// note_editor_sheet.dart - Hint under the scope switch; date is e.g. 'Wed, Dec 3, 08:00'.
+  ///
+  /// In pl, this message translates to:
+  /// **'Pokaże się tylko przy zajęciach: {date}.'**
+  String noteScopeOneOffHint(String date);
+
+  /// note_editor_sheet.dart - Hint under the scope switch; type is the class type, e.g. Laboratorium.
+  ///
+  /// In pl, this message translates to:
+  /// **'Pokaże się przy każdych zajęciach z tego przedmiotu ({type}).'**
+  String noteScopeAllHint(String type);
+
+  /// note_editor_sheet.dart - Extra hint when a note for all classes already exists and the user writes one for a single class.
+  ///
+  /// In pl, this message translates to:
+  /// **'Przy tych zajęciach zastąpi notatkę do wszystkich zajęć.'**
+  String get noteScopeOneOffOverrides;
+
+  /// note_editor_sheet.dart - Extra hint when a single-class note is switched to all classes and a note for all classes already exists.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zastąpi obecną notatkę do wszystkich zajęć.'**
+  String get noteScopeAllReplaces;
+
+  /// lecture.dart - Title of the note box on an expanded class card when the note applies to this class only.
+  ///
+  /// In pl, this message translates to:
+  /// **'Notatka do tych zajęć'**
+  String get noteOneOffTitle;
+
+  /// Alert message before deleting a note for a single class; date is e.g. 'Wed, Dec 3, 08:00'.
+  ///
+  /// In pl, this message translates to:
+  /// **'Notatka do zajęć {subject} ({type}), {date}, zostanie usunięta. Tego nie da się cofnąć.'**
+  String noteDeleteOneOffMessage(String subject, String type, String date);
+
   /// Alert title when closing the note editor with unsaved changes.
   ///
   /// In pl, this message translates to:

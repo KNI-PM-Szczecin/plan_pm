@@ -682,6 +682,37 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String get noteScopeOneOff => 'Лише це заняття';
+
+  @override
+  String get noteScopeAll => 'Усі заняття';
+
+  @override
+  String noteScopeOneOffHint(String date) {
+    return 'Показуватиметься лише на занятті: $date.';
+  }
+
+  @override
+  String noteScopeAllHint(String type) {
+    return 'Показуватиметься на кожному занятті з цього предмета ($type).';
+  }
+
+  @override
+  String get noteScopeOneOffOverrides =>
+      'На цьому занятті замінить нотатку до всіх занять.';
+
+  @override
+  String get noteScopeAllReplaces => 'Замінить поточну нотатку до всіх занять.';
+
+  @override
+  String get noteOneOffTitle => 'Нотатка до цього заняття';
+
+  @override
+  String noteDeleteOneOffMessage(String subject, String type, String date) {
+    return 'Нотатку до заняття $subject ($type), $date, буде видалено. Цю дію не можна скасувати.';
+  }
+
+  @override
   String get noteDiscardTitle => 'Відхилити зміни?';
 
   @override

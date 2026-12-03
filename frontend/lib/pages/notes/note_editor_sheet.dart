@@ -8,8 +8,16 @@
 // [showModalBottomSheet] zamyka trasę wprost (`Navigator.pop`) z pominięciem
 // PopScope — dlatego przy zmienionej treści arkusz sam przejmuje pionowe
 // przeciągnięcie i zamienia je na `maybePop`.
+//
+// Zakres notatki (przełącznik „Tylko te zajęcia" / „Wszystkie zajęcia") jest
+// dostępny, gdy edytor zna termin zajęć — z karty albo z notatki do jednych
+// zajęć w „Moich notatkach". Semantyka jak przy wydarzeniach cyklicznych w
+// kalendarzu: „tylko te zajęcia" zapisuje wyjątek dla tego terminu i nie
+// rusza notatki do wszystkich zajęć; „wszystkie zajęcia" zapisuje notatkę do
+// całej pary i usuwa wyjątek tego terminu, żeby było ją przy nim widać.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:plan_pm/global/models/lecture_note.dart';
 import 'package:plan_pm/global/notifiers/lecture_notes_notifier.dart';
@@ -18,16 +26,30 @@ import 'package:plan_pm/global/theme/typography.dart';
 import 'package:plan_pm/global/widgets/app_button.dart';
 import 'package:plan_pm/global/widgets/app_circle_button.dart';
 import 'package:plan_pm/global/widgets/app_dialog.dart';
+import 'package:plan_pm/global/widgets/app_segmented_control.dart';
 import 'package:plan_pm/l10n/app_localizations.dart';
 import 'package:plan_pm/pages/lectures/utils/lecture_utils.dart';
 import 'package:plan_pm/service/group_categories.dart';
 
-/// Otwiera edytor notatki do pary [subject] + [classType]. [dot] to kolor
+/// Termin zajęć do wyświetlenia, np. „śr., 3 gru, 08:00".
+String lectureOccurrenceLabel(
+  BuildContext context,
+  LectureOccurrence occurrence,
+) {
+  final locale = Localizations.localeOf(context).toLanguageTag();
+  return '${DateFormat.MMMEd(locale).format(occurrence.day)}, '
+      '${occurrence.startTime}';
+}
+
+/// Otwiera edytor notatki do pary [subject] + [classType]. [occurrence] —
+/// termin zajęć, z których otwarto edytor; bez niego (notatka do wszystkich
+/// zajęć w „Moich notatkach") nie ma przełącznika zakresu. [dot] to kolor
 /// kropki przy nazwie przedmiotu — gradient karty, z której otwarto edytor.
 Future<void> showNoteEditor(
   BuildContext context, {
   required String subject,
   required GroupKind classType,
+  LectureOccurrence? occurrence,
   required Gradient dot,
 }) {
   return showModalBottomSheet<void>(
@@ -40,8 +62,12 @@ Future<void> showNoteEditor(
       borderRadius: BorderRadius.vertical(top: Radius.circular(38)),
     ),
     clipBehavior: Clip.antiAlias,
-    builder: (_) =>
-        NoteEditorSheet(subject: subject, classType: classType, dot: dot),
+    builder: (_) => NoteEditorSheet(
+      subject: subject,
+      classType: classType,
+      occurrence: occurrence,
+      dot: dot,
+    ),
   );
 }
 
@@ -50,11 +76,13 @@ class NoteEditorSheet extends StatefulWidget {
     super.key,
     required this.subject,
     required this.classType,
+    this.occurrence,
     required this.dot,
   });
 
   final String subject;
   final GroupKind classType;
+  final LectureOccurrence? occurrence;
   final Gradient dot;
 
   @override
@@ -62,8 +90,29 @@ class NoteEditorSheet extends StatefulWidget {
 }
 
 class _NoteEditorSheetState extends State<NoteEditorSheet> {
-  late final String _key = lectureNoteKey(widget.subject, widget.classType);
-  late final LectureNote? _existing = lectureNotesNotifier.noteFor(_key);
+  /// Notatka do wszystkich zajęć pary i wyjątek dla tego terminu.
+  late final LectureNote? _recurring = lectureNotesNotifier.noteFor(
+    lectureNoteKey(widget.subject, widget.classType),
+  );
+  late final String? _oneOffKey = widget.occurrence == null
+      ? null
+      : lectureOccurrenceNoteKey(
+          widget.subject,
+          widget.classType,
+          widget.occurrence!,
+        );
+  late final LectureNote? _oneOff = _oneOffKey == null
+      ? null
+      : lectureNotesNotifier.noteFor(_oneOffKey);
+
+  /// Notatka, którą widać przy tych zajęciach — tę edytor otwiera.
+  late final LectureNote? _existing = _oneOff ?? _recurring;
+
+  /// Nowa notatka domyślnie dotyczy wszystkich zajęć — tak działały notatki
+  /// przed przełącznikiem.
+  late final bool _initialOneOff = _existing?.isOneOff ?? false;
+  late bool _oneOffScope = _initialOneOff;
+
   late final TextEditingController _controller = TextEditingController(
     text: _existing?.text ?? '',
   )..addListener(() => setState(() {}));
@@ -71,7 +120,9 @@ class _NoteEditorSheetState extends State<NoteEditorSheet> {
   /// Przeciągnięcie w dół przy zmienionej treści (patrz komentarz pliku).
   double _drag = 0;
 
-  bool get _dirty => _controller.text != (_existing?.text ?? '');
+  bool get _dirty =>
+      _controller.text != (_existing?.text ?? '') ||
+      _oneOffScope != _initialOneOff;
   bool get _canSave => _controller.text.trim().isNotEmpty;
 
   @override
@@ -86,26 +137,36 @@ class _NoteEditorSheetState extends State<NoteEditorSheet> {
         subject: widget.subject,
         classType: widget.classType,
         text: _controller.text,
+        occurrence: _oneOffScope ? widget.occurrence : null,
       ),
+      // „Wszystkie zajęcia" zdejmuje wyjątek tego terminu, inaczej przy tych
+      // zajęciach dalej byłoby widać starą notatkę.
+      replacing: _oneOffScope ? null : _oneOffKey,
     );
     if (mounted) Navigator.of(context).pop();
   }
 
+  /// Usuwa notatkę widoczną przy tych zajęciach ([_existing]).
   Future<void> _delete(AppLocalizations l10n) async {
+    final note = _existing!;
+    final type = classTypeLabel(widget.classType, l10n);
     final confirmed = await showAppConfirmDialog(
       context: context,
       icon: LucideIcons.trash2,
       iconColor: AppColor.systemRed,
       title: l10n.noteDeleteTitle,
-      message: l10n.noteDeleteMessage(
-        widget.subject,
-        classTypeLabel(widget.classType, l10n),
-      ),
+      message: note.isOneOff
+          ? l10n.noteDeleteOneOffMessage(
+              widget.subject,
+              type,
+              lectureOccurrenceLabel(context, note.occurrence!),
+            )
+          : l10n.noteDeleteMessage(widget.subject, type),
       confirmLabel: l10n.deleteAction,
       cancelLabel: l10n.cancelAction,
     );
     if (!confirmed) return;
-    await lectureNotesNotifier.delete(_key);
+    await lectureNotesNotifier.delete(note.key);
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -120,6 +181,23 @@ class _NoteEditorSheetState extends State<NoteEditorSheet> {
       cancelLabel: l10n.noteKeepEditing,
     );
     if (discard && mounted) Navigator.of(context).pop();
+  }
+
+  /// Gdzie pokaże się notatka po zapisie i co zastąpi.
+  String _scopeHint(AppLocalizations l10n) {
+    if (_oneOffScope) {
+      final hint = l10n.noteScopeOneOffHint(
+        lectureOccurrenceLabel(context, widget.occurrence!),
+      );
+      return _recurring == null
+          ? hint
+          : '$hint ${l10n.noteScopeOneOffOverrides}';
+    }
+    final hint = l10n.noteScopeAllHint(classTypeLabel(widget.classType, l10n));
+    // Zapis „wszystkie zajęcia" z wyjątku nadpisze istniejącą notatkę pary.
+    return _oneOff != null && _recurring != null
+        ? '$hint ${l10n.noteScopeAllReplaces}'
+        : hint;
   }
 
   @override
@@ -217,6 +295,28 @@ class _NoteEditorSheetState extends State<NoteEditorSheet> {
                 ],
               ),
             ),
+            if (widget.occurrence != null) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: AppSegmentedControl<bool>(
+                  segments: [
+                    AppSegment(value: true, label: l10n.noteScopeOneOff),
+                    AppSegment(value: false, label: l10n.noteScopeAll),
+                  ],
+                  selected: _oneOffScope,
+                  onChanged: (oneOff) => setState(() => _oneOffScope = oneOff),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 6, 20, 12),
+                child: Text(
+                  _scopeHint(l10n),
+                  style: AppTextStyle.footnote.copyWith(
+                    color: AppColor.labelSecondary,
+                  ),
+                ),
+              ),
+            ],
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Container(

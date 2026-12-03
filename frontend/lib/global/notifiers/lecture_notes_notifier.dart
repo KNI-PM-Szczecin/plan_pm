@@ -9,6 +9,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:plan_pm/global/models/lecture_note.dart';
+import 'package:plan_pm/service/group_categories.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class LectureNotesNotifier extends ValueNotifier<Map<String, LectureNote>> {
@@ -36,19 +37,37 @@ class LectureNotesNotifier extends ValueNotifier<Map<String, LectureNote>> {
 
   LectureNote? noteFor(String key) => value[key];
 
+  /// Notatka widoczna przy jednym terminie zajęć: „tylko te zajęcia", jeśli
+  /// jest (wyjątek), w przeciwnym razie notatka do wszystkich zajęć pary.
+  LectureNote? noteForLecture(
+    String subject,
+    GroupKind classType,
+    LectureOccurrence? occurrence,
+  ) {
+    if (occurrence != null) {
+      final oneOff =
+          value[lectureOccurrenceNoteKey(subject, classType, occurrence)];
+      if (oneOff != null) return oneOff;
+    }
+    return value[lectureNoteKey(subject, classType)];
+  }
+
   /// Zapisuje treść po odcięciu białych znaków z obu końców (najwyżej
   /// [LectureNote.maxLength] znaków). Pusta treść nie jest zapisywana.
-  Future<void> save(LectureNote note) async {
+  ///
+  /// [replacing] — klucz notatki, którą ten zapis zastępuje (zmiana zakresu
+  /// w edytorze); usuwana w tym samym zapisie.
+  Future<void> save(LectureNote note, {String? replacing}) async {
     final text = note.text.trim();
     if (text.isEmpty) return;
-    final trimmed = LectureNote(
-      subject: note.subject,
-      classType: note.classType,
+    final trimmed = note.copyWith(
       text: text.length > LectureNote.maxLength
           ? text.substring(0, LectureNote.maxLength)
           : text,
     );
-    await _write({...value, trimmed.key: trimmed});
+    await _write({...value}
+      ..remove(replacing)
+      ..[trimmed.key] = trimmed);
   }
 
   Future<void> delete(String key) async {

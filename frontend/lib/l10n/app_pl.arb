@@ -722,6 +722,59 @@
       }
     }
   },
+  "noteScopeOneOff": "Tylko te zajęcia",
+  "@noteScopeOneOff": {
+    "description": "note_editor_sheet.dart - Segment: the note applies to this single class only."
+  },
+  "noteScopeAll": "Wszystkie zajęcia",
+  "@noteScopeAll": {
+    "description": "note_editor_sheet.dart - Segment: the note applies to every class of this subject and class type."
+  },
+  "noteScopeOneOffHint": "Pokaże się tylko przy zajęciach: {date}.",
+  "@noteScopeOneOffHint": {
+    "description": "note_editor_sheet.dart - Hint under the scope switch; date is e.g. 'Wed, Dec 3, 08:00'.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "noteScopeAllHint": "Pokaże się przy każdych zajęciach z tego przedmiotu ({type}).",
+  "@noteScopeAllHint": {
+    "description": "note_editor_sheet.dart - Hint under the scope switch; type is the class type, e.g. Laboratorium.",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "noteScopeOneOffOverrides": "Przy tych zajęciach zastąpi notatkę do wszystkich zajęć.",
+  "@noteScopeOneOffOverrides": {
+    "description": "note_editor_sheet.dart - Extra hint when a note for all classes already exists and the user writes one for a single class."
+  },
+  "noteScopeAllReplaces": "Zastąpi obecną notatkę do wszystkich zajęć.",
+  "@noteScopeAllReplaces": {
+    "description": "note_editor_sheet.dart - Extra hint when a single-class note is switched to all classes and a note for all classes already exists."
+  },
+  "noteOneOffTitle": "Notatka do tych zajęć",
+  "@noteOneOffTitle": {
+    "description": "lecture.dart - Title of the note box on an expanded class card when the note applies to this class only."
+  },
+  "noteDeleteOneOffMessage": "Notatka do zajęć {subject} ({type}), {date}, zostanie usunięta. Tego nie da się cofnąć.",
+  "@noteDeleteOneOffMessage": {
+    "description": "Alert message before deleting a note for a single class; date is e.g. 'Wed, Dec 3, 08:00'.",
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      },
+      "type": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "noteDiscardTitle": "Odrzucić zmiany?",
   "@noteDiscardTitle": {
     "description": "Alert title when closing the note editor with unsaved changes."

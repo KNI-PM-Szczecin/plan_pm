@@ -38,6 +38,7 @@ class Lecture extends StatefulWidget {
     this.professor,
     required this.group,
     required this.duration,
+    this.date,
     this.notes,
     this.isProgressable = false, // true tylko dla zajęć z dzisiejszego dnia
     this.programName,
@@ -53,6 +54,10 @@ class Lecture extends StatefulWidget {
   final String? professor;
   final String group;
   final String duration;
+
+  /// Dzień zajęć — razem z [timeFrom] wyznacza termin dla notatki „tylko te
+  /// zajęcia". Bez niego (szkielet) notatka dotyczy wszystkich zajęć.
+  final DateTime? date;
   final String? notes;
   final bool isProgressable;
   final String? programName;
@@ -82,7 +87,9 @@ class _LectureState extends State<Lecture> {
 
   /// Para przedmiot + typ zajęć, do której przypięta jest notatka usera.
   GroupKind get _classType => classTypeOf(widget.group);
-  String get _noteKey => lectureNoteKey(widget.name, _classType);
+  LectureOccurrence? get _occurrence => widget.date == null
+      ? null
+      : LectureOccurrence(day: widget.date!, startTime: widget.timeFrom);
 
   // Zapis/usunięcie notatki odświeża od razu każdą widoczną kartę.
   void _onNotesChanged() => setState(() {});
@@ -91,6 +98,7 @@ class _LectureState extends State<Lecture> {
     context,
     subject: widget.name,
     classType: _classType,
+    occurrence: _occurrence,
     dot: dot,
   );
 
@@ -206,7 +214,12 @@ class _LectureState extends State<Lecture> {
     // ≥ 4,6:1 na każdym gradiencie (test: lecture_contrast_test.dart).
     final Color detailsBoxColor = lectureBoxColor(darkText: darkText);
     final String? remark = normalizeRemark(widget.notes);
-    final LectureNote? note = lectureNotesNotifier.noteFor(_noteKey);
+    // Notatka do tych zajęć (wyjątek) albo do wszystkich zajęć pary.
+    final LectureNote? note = lectureNotesNotifier.noteForLecture(
+      widget.name,
+      _classType,
+      _occurrence,
+    );
     // Kropka przy nazwie przedmiotu w edytorze — kolor tej karty.
     final Gradient noteDot =
         cardGradient ?? LinearGradient(colors: [cardColor!, cardColor]);
@@ -619,7 +632,9 @@ class _LectureState extends State<Lecture> {
                                     LectureInfoBox(
                                       color: detailsBoxColor,
                                       textColor: textColor,
-                                      title: l10n.noteMyNote,
+                                      title: note.isOneOff
+                                          ? l10n.noteOneOffTitle
+                                          : l10n.noteMyNote,
                                       onTap: () => _openNoteEditor(noteDot),
                                       trailing: Row(
                                         mainAxisSize: MainAxisSize.min,
