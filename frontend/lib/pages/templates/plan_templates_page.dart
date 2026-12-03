@@ -6,6 +6,10 @@
 // jeden szablon). „Dodaj szablon" i „Edytuj" prowadzą przez zwykły wybór roli
 // i planu ([RoleSelectionPage] z [TemplateTarget]) — po zakończeniu wracamy
 // tu, a przerwanie niczego nie zmienia.
+//
+// „Dodaj szablon" to „+" w pasku i kafelek na końcu listy, nigdy pełny
+// przycisk na dole ekranu: w przepływach aplikacji dolny przycisk
+// zatwierdza wybór, więc z przyzwyczajenia wciskano go zamiast „Użyj".
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:plan_pm/global/models/app_mode.dart';
@@ -17,7 +21,6 @@ import 'package:plan_pm/global/utils/plan_template_flow.dart';
 import 'package:plan_pm/global/utils/routing.dart';
 import 'package:plan_pm/global/utils/study_labels.dart';
 import 'package:plan_pm/global/widgets/app_bar.dart';
-import 'package:plan_pm/global/widgets/app_bottom_actions.dart';
 import 'package:plan_pm/global/widgets/app_button.dart';
 import 'package:plan_pm/global/widgets/app_circle_button.dart';
 import 'package:plan_pm/global/widgets/app_dialog.dart';
@@ -25,6 +28,7 @@ import 'package:plan_pm/global/widgets/app_group_chip.dart';
 import 'package:plan_pm/global/widgets/app_grouped_section.dart';
 import 'package:plan_pm/global/widgets/app_pressable.dart';
 import 'package:plan_pm/global/widgets/app_tap_target.dart';
+import 'package:plan_pm/global/widgets/back_button.dart';
 import 'package:plan_pm/l10n/app_localizations.dart';
 import 'package:plan_pm/pages/welcome/role_selection_page.dart';
 import 'package:plan_pm/service/group_categories.dart';
@@ -89,53 +93,55 @@ class PlanTemplatesPage extends StatelessWidget {
       appBar: CustomAppBar(
         title: l10n.templatesTitle,
         backgroundColor: AppColor.groupedBackground,
+        actions: [
+          AppNavButton(
+            icon: LucideIcons.plus,
+            symbol: 'plus',
+            label: l10n.templateAdd,
+            onPressed: () => _startFlow(context, const TemplateTarget()),
+          ),
+        ],
       ),
       body: ValueListenableBuilder<PlanTemplatesState>(
         valueListenable: planTemplatesNotifier,
         builder: (context, state, _) {
           final canDelete = state.templates.length > 1;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          return ListView(
+            padding: EdgeInsets.fromLTRB(
+              16,
+              4,
+              16,
+              16 + MediaQuery.paddingOf(context).bottom,
+            ),
             children: [
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                      child: Text(
-                        l10n.templatesIntro,
-                        style: AppTextStyle.subheadline.copyWith(
-                          color: AppColor.labelSecondary,
-                        ),
-                      ),
-                    ),
-                    for (final template in state.templates)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: _TemplateCard(
-                          template: template,
-                          active: template.id == state.activeId,
-                          onUse: () => activatePlanTemplate(context, template),
-                          onEdit: () => _startFlow(
-                            context,
-                            TemplateTarget(editing: template),
-                          ),
-                          onDelete: canDelete
-                              ? () => _delete(context, template)
-                              : null,
-                        ),
-                      ),
-                  ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Text(
+                  l10n.templatesIntro,
+                  style: AppTextStyle.subheadline.copyWith(
+                    color: AppColor.labelSecondary,
+                  ),
                 ),
               ),
-              AppBottomActions(
-                showDivider: true,
-                primary: AppButton(
-                  label: l10n.templateAdd,
-                  icon: LucideIcons.plus,
-                  onPressed: () => _startFlow(context, const TemplateTarget()),
+              for (final template in state.templates)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _TemplateCard(
+                    template: template,
+                    active: template.id == state.activeId,
+                    onUse: () => activatePlanTemplate(context, template),
+                    onEdit: () => _startFlow(
+                      context,
+                      TemplateTarget(editing: template),
+                    ),
+                    onDelete: canDelete
+                        ? () => _delete(context, template)
+                        : null,
+                  ),
                 ),
+              _AddTemplateTile(
+                label: l10n.templateAdd,
+                onTap: () => _startFlow(context, const TemplateTarget()),
               ),
             ],
           );
@@ -264,6 +270,48 @@ class _TemplateCard extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Kafelek „Dodaj szablon" na końcu listy: wygląda jak kolejna karta, a nie
+/// jak przycisk zatwierdzający ekran.
+class _AddTemplateTile extends StatelessWidget {
+  const _AddTemplateTile({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = AppColor.primary;
+    return Semantics(
+      button: true,
+      child: AppPressable(
+        color: AppColor.groupedSurface,
+        feedback: AppPressFeedback.highlight,
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(AppGroupedSection.radius),
+        ),
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 56),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            spacing: 8,
+            children: [
+              Icon(LucideIcons.plus, size: 20, color: accent),
+              Flexible(
+                child: Text(
+                  label,
+                  style: AppTextStyle.bodyEmphasized.copyWith(color: accent),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

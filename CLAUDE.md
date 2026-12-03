@@ -360,6 +360,9 @@ z `PlanFlowTarget`: `TemplateTarget` nie pisze do ustawień, oddaje szkic do
 `finishTemplateFlow` (nowy szablon = aktywny; edycja nie aktywuje) i wraca
 `popUntil` na listę. Nie zapisuj planu z ekranów przepływu z pominięciem
 celu — przerwanie przepływu szablonu ma niczego nie zmieniać.
+„Dodaj szablon" to „+" w pasku i kafelek na końcu listy — **nie** pełny
+przycisk na dole: tam w aplikacji siedzi zatwierdzenie wyboru i z
+przyzwyczajenia wciskano go zamiast „Użyj" (test: `plan_templates_page_test.dart`).
 
 **Cache planów szablonów:** tabela `lectures` ma `template_id` (baza v3) i
 trzyma plan KAŻDEGO szablonu. `DatabaseService.fetchLectures()`/
