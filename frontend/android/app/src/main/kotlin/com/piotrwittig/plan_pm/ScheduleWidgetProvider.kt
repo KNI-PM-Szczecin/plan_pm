@@ -201,17 +201,14 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         }
     }
 
-    // If the full name fits maxWidthPx, keep it. Otherwise abbreviate every word except
-    // the last to an initial, e.g. "Bazy danych" -> "B.Danych". Single-word names can't
-    // be abbreviated and are returned unchanged (the TextView still ellipsizes as a last
-    // resort on an extremely narrow widget).
+    // If the full name fits maxWidthPx, keep it. Otherwise abbreviate words to initials
+    // from the left, one at a time, until it fits — e.g. "Bazy danych" -> "B.Danych",
+    // "Programowanie w silnikach graficznych i VR" -> … -> "P. w S.G. i VR". The last
+    // word and 1–2 letter words are never abbreviated; rules live in WidgetTitle (pure,
+    // unit-tested). If nothing fits, the TextView still ellipsizes as a last resort.
     private fun fitTitle(paint: Paint, name: String, maxWidthPx: Float): String {
-        if (maxWidthPx <= 0f || paint.measureText(name) <= maxWidthPx) return name
-        val words = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
-        if (words.size <= 1) return name
-        val lead = words.dropLast(1).joinToString("") { "${it.first().uppercaseChar()}." }
-        val last = words.last().replaceFirstChar { it.uppercaseChar() }
-        return "$lead$last"
+        if (maxWidthPx <= 0f) return name
+        return WidgetTitle.fit(name) { paint.measureText(it) <= maxWidthPx }
     }
 
     // How many cards fit if each is shrunk to MIN_CARD_DP — the API 31+ path, where
