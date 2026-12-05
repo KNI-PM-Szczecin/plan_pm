@@ -322,7 +322,10 @@ w JEDNYM wierszu: menu 44 + tytuł obok, pasek ma stałe 48 pt (4 + 44) na
 wszystkich zakładkach — odstęp pod nim i podtytuł rysuje zakładka. Data
 Zajęć stoi pod tytułem w `DaySelection`, strzałki tygodnia są w pasku
 (`trailing`), więc wybrany dzień trzyma `LecturesDateController` tworzony
-w `home_shell.dart`. Ekrany z cofaniem: tytuł w `CustomAppBar`, nigdy duży
+w `home_shell.dart`. Tapnięcie „Zajęcia" w dolnym pasku (także ponowne, na
+otwartej zakładce) wraca na dziś (`goToToday`, ten sam dzień startowy co przy
+starcie); przesunięcie stron palcem zostawia wybrany dzień (prośba
+użytkownika, 12.2026). Ekrany z cofaniem: tytuł w `CustomAppBar`, nigdy duży
 tytuł pod przyciskiem (poza onboardingiem z ikoną).
 Małe przyciski z ikoną: `AppCircleButton` (pole dotyku 44 pt przez
 `AppTapTarget`, gdy kółko jest mniejsze).

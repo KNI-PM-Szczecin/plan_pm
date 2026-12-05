@@ -48,6 +48,17 @@ class LecturesDateController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Wraca na dzień, od którego plan startuje (dziś; w weekend poniedziałek,
+  /// w trybie zaocznym najbliższy piątek) — tapnięcie zakładki Zajęcia w
+  /// dolnym pasku. Tryb liczony od nowa, bo rola mogła się zmienić.
+  void goToToday({DateTime? now}) {
+    final today = utils.adjustInitialDate(_studyMode, now ?? DateTime.now());
+    if (DateUtils.isSameDay(today, currentDate)) return;
+    direction = today.isAfter(currentDate) ? 1 : -1;
+    currentDate = today;
+    notifyListeners();
+  }
+
   void nextWeek() => _shiftWeek(utils.nextWeek, 1);
 
   void previousWeek() => _shiftWeek(utils.previousWeek, -1);

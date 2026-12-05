@@ -93,6 +93,7 @@ class _MyHomePageState extends State<MyHomePage>
   );
 
   // Wybrany dzień planu — dzielą go strzałki w pasku i zakładka Zajęcia.
+  static const _lecturesTabIndex = 1;
   final LecturesDateController _lecturesDates = LecturesDateController();
 
   @override
@@ -123,6 +124,21 @@ class _MyHomePageState extends State<MyHomePage>
     _preloadPageController.dispose();
     _lecturesDates.dispose();
     super.dispose();
+  }
+
+  /// Tapnięcie zakładki w dolnym pasku. Zajęcia wracają przy tym na dzisiejszy
+  /// dzień — także tapnięte ponownie, gdy już są otwarte — żeby po
+  /// przewinięciu planu w przyszłość nie trzeba było wracać strzałkami
+  /// (prośba użytkownika, 12.2026). Przesunięcie stron palcem zostawia
+  /// wybrany dzień bez zmian.
+  void _onTabTap(int newIndex) {
+    if (newIndex == _lecturesTabIndex) _lecturesDates.goToToday();
+    setState(() => _currentIndex = newIndex);
+    _preloadPageController.animateToPage(
+      newIndex,
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOut,
+    );
   }
 
   void _openExternal(String url) {
@@ -253,14 +269,7 @@ class _MyHomePageState extends State<MyHomePage>
                     // zostawiał systemowy. 18 pt odpowiada dawnemu wyglądowi.
                     iconSize: 18,
                     currentIndex: _currentIndex,
-                    onTap: (newIndex) {
-                      setState(() => _currentIndex = newIndex);
-                      _preloadPageController.animateToPage(
-                        newIndex,
-                        duration: const Duration(milliseconds: 200),
-                        curve: Curves.easeOut,
-                      );
-                    },
+                    onTap: _onTabTap,
                     items: [
                       CNTabBarItem(
                         label: l10n.pageTitleHome,
@@ -278,14 +287,7 @@ class _MyHomePageState extends State<MyHomePage>
                   )
                 : CustomNavigationBar(
                     index: _currentIndex,
-                    onChange: (newIndex) {
-                      setState(() => _currentIndex = newIndex);
-                      _preloadPageController.animateToPage(
-                        newIndex,
-                        duration: const Duration(milliseconds: 200),
-                        curve: Curves.easeOut,
-                      );
-                    },
+                    onChange: _onTabTap,
                   ),
             body: Stack(
               children: [
