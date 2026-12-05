@@ -241,8 +241,8 @@ abstract class AppLocalizations {
   /// No description provided for @lectureLength.
   ///
   /// In pl, this message translates to:
-  /// **'{lecturesLength} zajęcia'**
-  String lectureLength(num lecturesLength);
+  /// **'{lecturesLength, plural, one{1 zajęcia} few{{lecturesLength} zajęcia} many{{lecturesLength} zajęć} other{{lecturesLength} zajęcia}}'**
+  String lectureLength(int lecturesLength);
 
   /// today_lectures.dart - Label for the next upcoming class/lecture.
   ///
@@ -478,17 +478,17 @@ abstract class AppLocalizations {
   /// **'Informacje dodatkowe'**
   String get additionalInformation;
 
-  /// lecture.dart - Label for the lecture wiget notes header.
+  /// lecture.dart - Row in the expanded card with the remark from the university schedule (not the user's own note).
   ///
   /// In pl, this message translates to:
-  /// **'Notatki'**
-  String get notesLabel;
+  /// **'Uwagi'**
+  String get remarksLabel;
 
-  /// lecture.dart - Label for the lecture wiget if there are no notes.
+  /// lecture.dart - Value of the remarks row when the schedule has no remark.
   ///
   /// In pl, this message translates to:
-  /// **'Puste'**
-  String get emptyNotesLabel;
+  /// **'Brak'**
+  String get remarksEmpty;
 
   /// lecture.dart - Label for the lecture rector hours widget header.
   ///
@@ -919,7 +919,7 @@ abstract class AppLocalizations {
   /// No description provided for @durationHoursMinutes.
   ///
   /// In pl, this message translates to:
-  /// **'{hours}h {minutes}min'**
+  /// **'{hours} h {minutes} min'**
   String durationHoursMinutes(int hours, int minutes);
 
   /// No description provided for @durationMinutes.
@@ -1203,6 +1203,294 @@ abstract class AppLocalizations {
   /// In pl, this message translates to:
   /// **'Nie udało się otworzyć linku'**
   String get couldNotOpenLink;
+
+  /// lecture.dart - Screen reader label of the info icon shown when the class has a remark in the schedule.
+  ///
+  /// In pl, this message translates to:
+  /// **'Uwaga do zajęć'**
+  String get remarkIconLabel;
+
+  /// lecture.dart - Label of the group row with the class type, e.g. 'Grupa · Laboratorium'.
+  ///
+  /// In pl, this message translates to:
+  /// **'Grupa · {type}'**
+  String groupWithTypeLabel(String type);
+
+  /// Class type read from the group code (A).
+  ///
+  /// In pl, this message translates to:
+  /// **'Audytorium'**
+  String get classTypeAuditorium;
+
+  /// Class type read from the group code (C).
+  ///
+  /// In pl, this message translates to:
+  /// **'Ćwiczenia'**
+  String get classTypeClasses;
+
+  /// Class type read from the group code (L).
+  ///
+  /// In pl, this message translates to:
+  /// **'Laboratorium'**
+  String get classTypeLabs;
+
+  /// Class type read from the group code (P).
+  ///
+  /// In pl, this message translates to:
+  /// **'Projekt'**
+  String get classTypeProject;
+
+  /// Class type read from the group code (SYM).
+  ///
+  /// In pl, this message translates to:
+  /// **'Symulator'**
+  String get classTypeSimulator;
+
+  /// Class type when the group code has no known letter.
+  ///
+  /// In pl, this message translates to:
+  /// **'Inne zajęcia'**
+  String get classTypeOther;
+
+  /// Generic cancel action (alerts, sheet close button).
+  ///
+  /// In pl, this message translates to:
+  /// **'Anuluj'**
+  String get cancelAction;
+
+  /// Generic destructive confirm button in delete alerts.
+  ///
+  /// In pl, this message translates to:
+  /// **'Usuń'**
+  String get deleteAction;
+
+  /// lecture.dart - Label of the user's own note box on the expanded class card.
+  ///
+  /// In pl, this message translates to:
+  /// **'Moja notatka'**
+  String get noteMyNote;
+
+  /// lecture.dart - Button on the expanded card that opens the note editor.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dodaj notatkę'**
+  String get noteAdd;
+
+  /// note_editor_sheet.dart - Title of the note editor sheet.
+  ///
+  /// In pl, this message translates to:
+  /// **'Notatka'**
+  String get noteEditorTitle;
+
+  /// note_editor_sheet.dart - Placeholder of the note text field.
+  ///
+  /// In pl, this message translates to:
+  /// **'Np. termin kolokwium, co przynieść, numer sali do konsultacji'**
+  String get noteEditorHint;
+
+  /// note_editor_sheet.dart - Screen reader label of the note text field.
+  ///
+  /// In pl, this message translates to:
+  /// **'Treść notatki'**
+  String get noteEditorFieldLabel;
+
+  /// note_editor_sheet.dart - Character counter under the note field.
+  ///
+  /// In pl, this message translates to:
+  /// **'{count} / {max}'**
+  String noteEditorCounter(int count, int max);
+
+  /// note_editor_sheet.dart - Red text button at the bottom of the editor (existing notes only).
+  ///
+  /// In pl, this message translates to:
+  /// **'Usuń notatkę'**
+  String get noteDelete;
+
+  /// Alert title before deleting a note.
+  ///
+  /// In pl, this message translates to:
+  /// **'Usunąć notatkę?'**
+  String get noteDeleteTitle;
+
+  /// Alert message before deleting a note; type is the class type, e.g. Laboratorium.
+  ///
+  /// In pl, this message translates to:
+  /// **'Notatka do przedmiotu {subject} ({type}) zostanie usunięta. Tego nie da się cofnąć.'**
+  String noteDeleteMessage(String subject, String type);
+
+  /// note_editor_sheet.dart - Segment: the note applies to this single class only.
+  ///
+  /// In pl, this message translates to:
+  /// **'Tylko te zajęcia'**
+  String get noteScopeOneOff;
+
+  /// note_editor_sheet.dart - Segment: the note applies to every class of this subject and class type.
+  ///
+  /// In pl, this message translates to:
+  /// **'Wszystkie zajęcia'**
+  String get noteScopeAll;
+
+  /// note_editor_sheet.dart - Hint under the scope switch; date is e.g. 'Wed, Dec 3, 08:00'.
+  ///
+  /// In pl, this message translates to:
+  /// **'Pokaże się tylko przy zajęciach: {date}.'**
+  String noteScopeOneOffHint(String date);
+
+  /// note_editor_sheet.dart - Hint under the scope switch; type is the class type, e.g. Laboratorium.
+  ///
+  /// In pl, this message translates to:
+  /// **'Pokaże się przy każdych zajęciach z tego przedmiotu ({type}).'**
+  String noteScopeAllHint(String type);
+
+  /// note_editor_sheet.dart - Extra hint when a note for all classes already exists and the user writes one for a single class.
+  ///
+  /// In pl, this message translates to:
+  /// **'Przy tych zajęciach zastąpi notatkę do wszystkich zajęć.'**
+  String get noteScopeOneOffOverrides;
+
+  /// note_editor_sheet.dart - Extra hint when a single-class note is switched to all classes and a note for all classes already exists.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zastąpi obecną notatkę do wszystkich zajęć.'**
+  String get noteScopeAllReplaces;
+
+  /// lecture.dart - Title of the note box on an expanded class card when the note applies to this class only.
+  ///
+  /// In pl, this message translates to:
+  /// **'Notatka do tych zajęć'**
+  String get noteOneOffTitle;
+
+  /// Alert message before deleting a note for a single class; date is e.g. 'Wed, Dec 3, 08:00'.
+  ///
+  /// In pl, this message translates to:
+  /// **'Notatka do zajęć {subject} ({type}), {date}, zostanie usunięta. Tego nie da się cofnąć.'**
+  String noteDeleteOneOffMessage(String subject, String type, String date);
+
+  /// Alert title when closing the note editor with unsaved changes.
+  ///
+  /// In pl, this message translates to:
+  /// **'Odrzucić zmiany?'**
+  String get noteDiscardTitle;
+
+  /// Alert message when closing the note editor with unsaved changes.
+  ///
+  /// In pl, this message translates to:
+  /// **'Masz niezapisane zmiany w tej notatce. Jeśli zamkniesz arkusz, przepadną.'**
+  String get noteDiscardMessage;
+
+  /// Destructive button of the discard-changes alert.
+  ///
+  /// In pl, this message translates to:
+  /// **'Odrzuć zmiany'**
+  String get noteDiscardConfirm;
+
+  /// Second button of the discard-changes alert; returns to the editor.
+  ///
+  /// In pl, this message translates to:
+  /// **'Edytuj dalej'**
+  String get noteKeepEditing;
+
+  /// Side menu row and title of the screen listing the user's own class notes.
+  ///
+  /// In pl, this message translates to:
+  /// **'Moje notatki'**
+  String get myNotesTitle;
+
+  /// my_notes_page.dart - Section with notes whose subject and class type are in the active schedule.
+  ///
+  /// In pl, this message translates to:
+  /// **'W planie'**
+  String get myNotesInPlan;
+
+  /// my_notes_page.dart - Section with notes whose classes are no longer in the schedule (e.g. after changing groups).
+  ///
+  /// In pl, this message translates to:
+  /// **'Poza planem'**
+  String get myNotesOutsidePlan;
+
+  /// my_notes_page.dart - Footer under the notes list.
+  ///
+  /// In pl, this message translates to:
+  /// **'Notatki są zapisane tylko na tym telefonie. Po odinstalowaniu aplikacji znikną.'**
+  String get myNotesFooter;
+
+  /// my_notes_page.dart - Empty state when the user has no notes.
+  ///
+  /// In pl, this message translates to:
+  /// **'Nie masz jeszcze żadnych notatek'**
+  String get myNotesEmpty;
+
+  /// lectures_page.dart - Button above the class list that opens plan templates.
+  ///
+  /// In pl, this message translates to:
+  /// **'Szablony'**
+  String get templatesButton;
+
+  /// plan_templates_page.dart - Screen title.
+  ///
+  /// In pl, this message translates to:
+  /// **'Szablony planów'**
+  String get templatesTitle;
+
+  /// plan_templates_page.dart - Sentence under the title.
+  ///
+  /// In pl, this message translates to:
+  /// **'Przełączaj się między zapisanymi planami'**
+  String get templatesIntro;
+
+  /// plan_templates_page.dart - Role label on a student template card (shown uppercase).
+  ///
+  /// In pl, this message translates to:
+  /// **'Student'**
+  String get templateRoleStudent;
+
+  /// plan_templates_page.dart - Role label on a lecturer template card (shown uppercase).
+  ///
+  /// In pl, this message translates to:
+  /// **'Wykładowca'**
+  String get templateRoleLecturer;
+
+  /// plan_templates_page.dart - Name of a student template.
+  ///
+  /// In pl, this message translates to:
+  /// **'{course} · {year}. rok'**
+  String templateStudentName(String course, int year);
+
+  /// plan_templates_page.dart - Badge on the active template.
+  ///
+  /// In pl, this message translates to:
+  /// **'Aktywny'**
+  String get templateActive;
+
+  /// plan_templates_page.dart - Bottom button that switches to the selected template and goes back.
+  ///
+  /// In pl, this message translates to:
+  /// **'Zatwierdź'**
+  String get templateConfirm;
+
+  /// plan_templates_page.dart - "+" in the app bar and the tile after the last template.
+  ///
+  /// In pl, this message translates to:
+  /// **'Dodaj szablon'**
+  String get templateAdd;
+
+  /// plan_templates_page.dart - Screen reader label of the X button on a template card.
+  ///
+  /// In pl, this message translates to:
+  /// **'Usuń szablon'**
+  String get templateDelete;
+
+  /// Alert title before deleting a template.
+  ///
+  /// In pl, this message translates to:
+  /// **'Usunąć szablon?'**
+  String get templateDeleteTitle;
+
+  /// Alert message before deleting a template.
+  ///
+  /// In pl, this message translates to:
+  /// **'„{name}” zniknie z listy. Zawsze możesz dodać ten plan ponownie.'**
+  String templateDeleteMessage(String name);
 }
 
 class _AppLocalizationsDelegate

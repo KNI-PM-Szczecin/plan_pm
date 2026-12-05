@@ -1,58 +1,73 @@
-// Strona planu zajęć (makieta 2c) — nagłówek z datą i wyborem dnia, licznik
-// i lista zajęć z bazy lokalnej. Karty zajęć ([Lecture]) są bez zmian.
-// Logika dat startowych i narzędzia wydzielone do [lecture_utils.dart].
+// Strona planu zajęć (makieta 2c) — data i wybór dnia pod paskiem tytułu,
+// licznik i lista zajęć z bazy lokalnej. Wybrany dzień trzyma
+// [LecturesDateController] (strzałki tygodnia są w pasku tytułu powłoki).
 import 'package:flutter/material.dart';
 import 'package:plan_pm/global/theme/colors.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:plan_pm/api/models/lecture_model.dart';
-import 'package:plan_pm/global/models/app_mode.dart';
-import 'package:plan_pm/global/models/student.dart';
 import 'package:plan_pm/global/theme/typography.dart';
 import 'package:plan_pm/global/utils/platform.dart';
 import 'package:plan_pm/global/widgets/app_state_card.dart';
 import 'package:plan_pm/global/widgets/official_schedule_note.dart';
-import 'package:plan_pm/pages/lectures/utils/lecture_utils.dart';
+import 'package:plan_pm/pages/lectures/utils/lectures_date_controller.dart';
 import 'package:plan_pm/pages/lectures/widgets/day_selection.dart';
 import 'package:plan_pm/pages/lectures/widgets/lecture.dart';
 import 'package:plan_pm/pages/lectures/widgets/lecture_skeleton.dart';
+import 'package:plan_pm/pages/templates/plan_templates_page.dart';
+import 'package:plan_pm/service/cache_service.dart';
 import 'package:plan_pm/service/database_service.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:plan_pm/l10n/app_localizations.dart';
 
 class LecturesPage extends StatefulWidget {
-  const LecturesPage({super.key});
+  const LecturesPage({super.key, required this.dateController});
+
+  /// Wybrany dzień — wspólny ze strzałkami tygodnia w pasku tytułu powłoki.
+  final LecturesDateController dateController;
 
   @override
   State<LecturesPage> createState() => _LecturesPageState();
 }
 
 class _LecturesPageState extends State<LecturesPage> {
-  int currentWeekDay = DateTime.now().weekday - 1;
+  LecturesDateController get _dates => widget.dateController;
 
-  DateTime now = DateTime.now();
-  late DateTime currentDate;
+  DateTime get currentDate => _dates.currentDate;
 
   @override
   void initState() {
     super.initState();
-    // Wykładowca nie ma trybu zaocznego — używamy logiki stacjonarnej (pomijamy tylko weekend).
-    final mode = AppModeManager.current == AppMode.lecturer
-        ? StudyMode.stationary
-        : Student.studyMode;
-    currentDate = adjustInitialDate(mode, now);
+    _dates.addListener(_onDateChanged);
+    // Nowy plan w bazie (np. przełączony szablon) — przeczytaj ją od nowa.
+    CacheService().lecturesRevision.addListener(_onDateChanged);
   }
 
-  late int selectedDay = currentDate.weekday - 1;
+  @override
+  void didUpdateWidget(covariant LecturesPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.dateController != widget.dateController) {
+      oldWidget.dateController.removeListener(_onDateChanged);
+      widget.dateController.addListener(_onDateChanged);
+    }
+  }
 
-  /// Kierunek ostatniej zmiany daty (1 = później, -1 = wcześniej) — w tę
-  /// stronę przesuwa się lista przy zmianie dnia lub tygodnia.
-  int _direction = 1;
+  @override
+  void dispose() {
+    _dates.removeListener(_onDateChanged);
+    CacheService().lecturesRevision.removeListener(_onDateChanged);
+    super.dispose();
+  }
+
+  /// Zmiana dnia albo nowe dane w bazie — przebuduj (FutureBuilder czyta
+  /// bazę od nowa przy każdym budowaniu).
+  void _onDateChanged() => setState(() {});
 
   static const _animationDuration = Duration(milliseconds: 260);
 
+  /// Lista wjeżdża w stronę ostatniej zmiany daty (dzień lub tydzień).
   Widget _slide(Widget child, Animation<double> animation, Key currentKey) {
     final incoming = child.key == currentKey;
-    final dx = (incoming ? _direction : -_direction) * 0.12;
+    final dx = (incoming ? _dates.direction : -_dates.direction) * 0.12;
     return SlideTransition(
       position: Tween(
         begin: Offset(dx, 0),
@@ -74,21 +89,9 @@ class _LecturesPageState extends State<LecturesPage> {
             top: MediaQuery.of(context).padding.top,
             left: 16,
             right: 16,
-            bottom: 12,
+            bottom: 14,
           ),
-          child: DaySelection(
-            currentDate: currentDate,
-            defaultSelected: selectedDay,
-            onChange: (newDay, selectedDate) {
-              setState(() {
-                if (!DateUtils.isSameDay(selectedDate, currentDate)) {
-                  _direction = selectedDate.isAfter(currentDate) ? 1 : -1;
-                }
-                selectedDay = newDay;
-                currentDate = selectedDate;
-              });
-            },
-          ),
+          child: DaySelection(controller: _dates),
         ),
         FutureBuilder<List<LectureModel>>(
           future: databaseService.fetchLectures(),
@@ -194,21 +197,7 @@ class _LecturesPageState extends State<LecturesPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 8,
           children: [
-            // Licznik jako nagłówek sekcji — jak [AppSection]: wersaliki
-            // na iOS, zdanie w akcencie na Androidzie.
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text(
-                isApplePlatform ? countLabel.toUpperCase() : countLabel,
-                style: isApplePlatform
-                    ? AppTextStyle.footnote.copyWith(
-                        color: AppColor.labelSecondary,
-                      )
-                    : AppTextStyle.footnoteEmphasized.copyWith(
-                        color: AppColor.primary,
-                      ),
-              ),
-            ),
+            _ListHeader(count: countLabel),
             Expanded(
               child: Skeletonizer(
                 effect: const ShimmerEffect(
@@ -245,6 +234,7 @@ class _LecturesPageState extends State<LecturesPage> {
                       professor: lecture.professor,
                       group: lecture.group,
                       duration: lecture.duration,
+                      date: lecture.date,
                       programName: lecture.programName,
                       year: lecture.year,
                       degreeLevel: lecture.degreeLevel,
@@ -256,6 +246,40 @@ class _LecturesPageState extends State<LecturesPage> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Wiersz nad listą zajęć: licznik (jak nagłówek [AppSection] — wersaliki na
+/// iOS, zdanie w akcencie na Androidzie) i po prawej pigułka „Szablony".
+/// W dniu bez zajęć go nie ma — sama pigułka nad pustym stanem wyglądała
+/// na zgubioną; do szablonów wchodzi się z dnia z zajęciami.
+class _ListHeader extends StatelessWidget {
+  const _ListHeader({required this.count});
+
+  final String count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 16),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              isApplePlatform ? count.toUpperCase() : count,
+              style: isApplePlatform
+                  ? AppTextStyle.footnote.copyWith(
+                      color: AppColor.labelSecondary,
+                    )
+                  : AppTextStyle.footnoteEmphasized.copyWith(
+                      color: AppColor.primary,
+                    ),
+            ),
+          ),
+          const PlanTemplatesButton(),
+        ],
       ),
     );
   }

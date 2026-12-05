@@ -92,11 +92,13 @@
   "@todayDataNaN": {
     "description": "schedule_view.dart - Message shown on the 'Today' tab when no classes are scheduled."
   },
-  "lectureLength": "{lecturesLength} zajęcia",
+  "lectureLength": "{lecturesLength, plural, one{1 zajęcia} few{{lecturesLength} zajęcia} many{{lecturesLength} zajęć} other{{lecturesLength} zajęcia}}",
   "@lectureLength": {
     "type": "text",
     "placeholders": {
-      "lecturesLength": {}
+      "lecturesLength": {
+        "type": "int"
+      }
     }
   },
   "recentLecture": "Twoje 3 najbliższe zajęcia",
@@ -259,13 +261,13 @@
   "@lengthLabel": {
     "description": "lecture.dart - Label for the lecture wiget lecture length header."
   },
-  "notesLabel": "Notatki",
-  "@notesLabel": {
-    "description": "lecture.dart - Label for the lecture wiget notes header."
+  "remarksLabel": "Uwagi",
+  "@remarksLabel": {
+    "description": "lecture.dart - Row in the expanded card with the remark from the university schedule (not the user's own note)."
   },
-  "emptyNotesLabel": "Puste",
-  "@emptyNotesLabel": {
-    "description": "lecture.dart - Label for the lecture wiget if there are no notes."
+  "remarksEmpty": "Brak",
+  "@remarksEmpty": {
+    "description": "lecture.dart - Value of the remarks row when the schedule has no remark."
   },
   "rectorHoursBadge": "Godziny rektorskie",
   "@rectorHoursBadge": {
@@ -486,7 +488,7 @@
   },
   "whatsNewTitle": "Co nowego",
   "whatsNewGotIt": "Super!",
-  "durationHoursMinutes": "{hours}h {minutes}min",
+  "durationHoursMinutes": "{hours} h {minutes} min",
   "@durationHoursMinutes": {
     "placeholders": {
       "hours": {
@@ -622,5 +624,252 @@
   "couldNotOpenLink": "Nie udało się otworzyć linku",
   "@couldNotOpenLink": {
     "description": "Snackbar shown when an external link fails to open."
+  },
+  "remarkIconLabel": "Uwaga do zajęć",
+  "@remarkIconLabel": {
+    "description": "lecture.dart - Screen reader label of the info icon shown when the class has a remark in the schedule."
+  },
+  "groupWithTypeLabel": "Grupa · {type}",
+  "@groupWithTypeLabel": {
+    "description": "lecture.dart - Label of the group row with the class type, e.g. 'Grupa · Laboratorium'.",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "classTypeAuditorium": "Audytorium",
+  "@classTypeAuditorium": {
+    "description": "Class type read from the group code (A)."
+  },
+  "classTypeClasses": "Ćwiczenia",
+  "@classTypeClasses": {
+    "description": "Class type read from the group code (C)."
+  },
+  "classTypeLabs": "Laboratorium",
+  "@classTypeLabs": {
+    "description": "Class type read from the group code (L)."
+  },
+  "classTypeProject": "Projekt",
+  "@classTypeProject": {
+    "description": "Class type read from the group code (P)."
+  },
+  "classTypeSimulator": "Symulator",
+  "@classTypeSimulator": {
+    "description": "Class type read from the group code (SYM)."
+  },
+  "classTypeOther": "Inne zajęcia",
+  "@classTypeOther": {
+    "description": "Class type when the group code has no known letter."
+  },
+  "cancelAction": "Anuluj",
+  "@cancelAction": {
+    "description": "Generic cancel action (alerts, sheet close button)."
+  },
+  "deleteAction": "Usuń",
+  "@deleteAction": {
+    "description": "Generic destructive confirm button in delete alerts."
+  },
+  "noteMyNote": "Moja notatka",
+  "@noteMyNote": {
+    "description": "lecture.dart - Label of the user's own note box on the expanded class card."
+  },
+  "noteAdd": "Dodaj notatkę",
+  "@noteAdd": {
+    "description": "lecture.dart - Button on the expanded card that opens the note editor."
+  },
+  "noteEditorTitle": "Notatka",
+  "@noteEditorTitle": {
+    "description": "note_editor_sheet.dart - Title of the note editor sheet."
+  },
+  "noteEditorHint": "Np. termin kolokwium, co przynieść, numer sali do konsultacji",
+  "@noteEditorHint": {
+    "description": "note_editor_sheet.dart - Placeholder of the note text field."
+  },
+  "noteEditorFieldLabel": "Treść notatki",
+  "@noteEditorFieldLabel": {
+    "description": "note_editor_sheet.dart - Screen reader label of the note text field."
+  },
+  "noteEditorCounter": "{count} / {max}",
+  "@noteEditorCounter": {
+    "description": "note_editor_sheet.dart - Character counter under the note field.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "noteDelete": "Usuń notatkę",
+  "@noteDelete": {
+    "description": "note_editor_sheet.dart - Red text button at the bottom of the editor (existing notes only)."
+  },
+  "noteDeleteTitle": "Usunąć notatkę?",
+  "@noteDeleteTitle": {
+    "description": "Alert title before deleting a note."
+  },
+  "noteDeleteMessage": "Notatka do przedmiotu {subject} ({type}) zostanie usunięta. Tego nie da się cofnąć.",
+  "@noteDeleteMessage": {
+    "description": "Alert message before deleting a note; type is the class type, e.g. Laboratorium.",
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      },
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "noteScopeOneOff": "Tylko te zajęcia",
+  "@noteScopeOneOff": {
+    "description": "note_editor_sheet.dart - Segment: the note applies to this single class only."
+  },
+  "noteScopeAll": "Wszystkie zajęcia",
+  "@noteScopeAll": {
+    "description": "note_editor_sheet.dart - Segment: the note applies to every class of this subject and class type."
+  },
+  "noteScopeOneOffHint": "Pokaże się tylko przy zajęciach: {date}.",
+  "@noteScopeOneOffHint": {
+    "description": "note_editor_sheet.dart - Hint under the scope switch; date is e.g. 'Wed, Dec 3, 08:00'.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "noteScopeAllHint": "Pokaże się przy każdych zajęciach z tego przedmiotu ({type}).",
+  "@noteScopeAllHint": {
+    "description": "note_editor_sheet.dart - Hint under the scope switch; type is the class type, e.g. Laboratorium.",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "noteScopeOneOffOverrides": "Przy tych zajęciach zastąpi notatkę do wszystkich zajęć.",
+  "@noteScopeOneOffOverrides": {
+    "description": "note_editor_sheet.dart - Extra hint when a note for all classes already exists and the user writes one for a single class."
+  },
+  "noteScopeAllReplaces": "Zastąpi obecną notatkę do wszystkich zajęć.",
+  "@noteScopeAllReplaces": {
+    "description": "note_editor_sheet.dart - Extra hint when a single-class note is switched to all classes and a note for all classes already exists."
+  },
+  "noteOneOffTitle": "Notatka do tych zajęć",
+  "@noteOneOffTitle": {
+    "description": "lecture.dart - Title of the note box on an expanded class card when the note applies to this class only."
+  },
+  "noteDeleteOneOffMessage": "Notatka do zajęć {subject} ({type}), {date}, zostanie usunięta. Tego nie da się cofnąć.",
+  "@noteDeleteOneOffMessage": {
+    "description": "Alert message before deleting a note for a single class; date is e.g. 'Wed, Dec 3, 08:00'.",
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      },
+      "type": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "noteDiscardTitle": "Odrzucić zmiany?",
+  "@noteDiscardTitle": {
+    "description": "Alert title when closing the note editor with unsaved changes."
+  },
+  "noteDiscardMessage": "Masz niezapisane zmiany w tej notatce. Jeśli zamkniesz arkusz, przepadną.",
+  "@noteDiscardMessage": {
+    "description": "Alert message when closing the note editor with unsaved changes."
+  },
+  "noteDiscardConfirm": "Odrzuć zmiany",
+  "@noteDiscardConfirm": {
+    "description": "Destructive button of the discard-changes alert."
+  },
+  "noteKeepEditing": "Edytuj dalej",
+  "@noteKeepEditing": {
+    "description": "Second button of the discard-changes alert; returns to the editor."
+  },
+  "myNotesTitle": "Moje notatki",
+  "@myNotesTitle": {
+    "description": "Side menu row and title of the screen listing the user's own class notes."
+  },
+  "myNotesInPlan": "W planie",
+  "@myNotesInPlan": {
+    "description": "my_notes_page.dart - Section with notes whose subject and class type are in the active schedule."
+  },
+  "myNotesOutsidePlan": "Poza planem",
+  "@myNotesOutsidePlan": {
+    "description": "my_notes_page.dart - Section with notes whose classes are no longer in the schedule (e.g. after changing groups)."
+  },
+  "myNotesFooter": "Notatki są zapisane tylko na tym telefonie. Po odinstalowaniu aplikacji znikną.",
+  "@myNotesFooter": {
+    "description": "my_notes_page.dart - Footer under the notes list."
+  },
+  "myNotesEmpty": "Nie masz jeszcze żadnych notatek",
+  "@myNotesEmpty": {
+    "description": "my_notes_page.dart - Empty state when the user has no notes."
+  },
+  "templatesButton": "Szablony",
+  "@templatesButton": {
+    "description": "lectures_page.dart - Button above the class list that opens plan templates."
+  },
+  "templatesTitle": "Szablony planów",
+  "@templatesTitle": {
+    "description": "plan_templates_page.dart - Screen title."
+  },
+  "templatesIntro": "Przełączaj się między zapisanymi planami",
+  "@templatesIntro": {
+    "description": "plan_templates_page.dart - Sentence under the title."
+  },
+  "templateRoleStudent": "Student",
+  "@templateRoleStudent": {
+    "description": "plan_templates_page.dart - Role label on a student template card (shown uppercase)."
+  },
+  "templateRoleLecturer": "Wykładowca",
+  "@templateRoleLecturer": {
+    "description": "plan_templates_page.dart - Role label on a lecturer template card (shown uppercase)."
+  },
+  "templateStudentName": "{course} · {year}. rok",
+  "@templateStudentName": {
+    "description": "plan_templates_page.dart - Name of a student template.",
+    "placeholders": {
+      "course": {
+        "type": "String"
+      },
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "templateActive": "Aktywny",
+  "@templateActive": {
+    "description": "plan_templates_page.dart - Badge on the active template."
+  },
+  "templateConfirm": "Zatwierdź",
+  "@templateConfirm": {
+    "description": "plan_templates_page.dart - Bottom button that switches to the selected template and goes back."
+  },
+  "templateAdd": "Dodaj szablon",
+  "@templateAdd": {
+    "description": "plan_templates_page.dart - \"+\" in the app bar and the tile after the last template."
+  },
+  "templateDelete": "Usuń szablon",
+  "@templateDelete": {
+    "description": "plan_templates_page.dart - Screen reader label of the X button on a template card."
+  },
+  "templateDeleteTitle": "Usunąć szablon?",
+  "@templateDeleteTitle": {
+    "description": "Alert title before deleting a template."
+  },
+  "templateDeleteMessage": "„{name}” zniknie z listy. Zawsze możesz dodać ten plan ponownie.",
+  "@templateDeleteMessage": {
+    "description": "Alert message before deleting a template.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

@@ -81,8 +81,16 @@ class AppLocalizationsPl extends AppLocalizations {
   String get todayDataNaN => 'Brak zajęć na dziś';
 
   @override
-  String lectureLength(num lecturesLength) {
-    return '$lecturesLength zajęcia';
+  String lectureLength(int lecturesLength) {
+    String _temp0 = intl.Intl.pluralLogic(
+      lecturesLength,
+      locale: localeName,
+      other: '$lecturesLength zajęcia',
+      many: '$lecturesLength zajęć',
+      few: '$lecturesLength zajęcia',
+      one: '1 zajęcia',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -208,10 +216,10 @@ class AppLocalizationsPl extends AppLocalizations {
   String get additionalInformation => 'Informacje dodatkowe';
 
   @override
-  String get notesLabel => 'Notatki';
+  String get remarksLabel => 'Uwagi';
 
   @override
-  String get emptyNotesLabel => 'Puste';
+  String get remarksEmpty => 'Brak';
 
   @override
   String get rectorHoursBadge => 'Godziny rektorskie';
@@ -449,7 +457,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String durationHoursMinutes(int hours, int minutes) {
-    return '${hours}h ${minutes}min';
+    return '$hours h $minutes min';
   }
 
   @override
@@ -607,4 +615,169 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get couldNotOpenLink => 'Nie udało się otworzyć linku';
+
+  @override
+  String get remarkIconLabel => 'Uwaga do zajęć';
+
+  @override
+  String groupWithTypeLabel(String type) {
+    return 'Grupa · $type';
+  }
+
+  @override
+  String get classTypeAuditorium => 'Audytorium';
+
+  @override
+  String get classTypeClasses => 'Ćwiczenia';
+
+  @override
+  String get classTypeLabs => 'Laboratorium';
+
+  @override
+  String get classTypeProject => 'Projekt';
+
+  @override
+  String get classTypeSimulator => 'Symulator';
+
+  @override
+  String get classTypeOther => 'Inne zajęcia';
+
+  @override
+  String get cancelAction => 'Anuluj';
+
+  @override
+  String get deleteAction => 'Usuń';
+
+  @override
+  String get noteMyNote => 'Moja notatka';
+
+  @override
+  String get noteAdd => 'Dodaj notatkę';
+
+  @override
+  String get noteEditorTitle => 'Notatka';
+
+  @override
+  String get noteEditorHint =>
+      'Np. termin kolokwium, co przynieść, numer sali do konsultacji';
+
+  @override
+  String get noteEditorFieldLabel => 'Treść notatki';
+
+  @override
+  String noteEditorCounter(int count, int max) {
+    return '$count / $max';
+  }
+
+  @override
+  String get noteDelete => 'Usuń notatkę';
+
+  @override
+  String get noteDeleteTitle => 'Usunąć notatkę?';
+
+  @override
+  String noteDeleteMessage(String subject, String type) {
+    return 'Notatka do przedmiotu $subject ($type) zostanie usunięta. Tego nie da się cofnąć.';
+  }
+
+  @override
+  String get noteScopeOneOff => 'Tylko te zajęcia';
+
+  @override
+  String get noteScopeAll => 'Wszystkie zajęcia';
+
+  @override
+  String noteScopeOneOffHint(String date) {
+    return 'Pokaże się tylko przy zajęciach: $date.';
+  }
+
+  @override
+  String noteScopeAllHint(String type) {
+    return 'Pokaże się przy każdych zajęciach z tego przedmiotu ($type).';
+  }
+
+  @override
+  String get noteScopeOneOffOverrides =>
+      'Przy tych zajęciach zastąpi notatkę do wszystkich zajęć.';
+
+  @override
+  String get noteScopeAllReplaces =>
+      'Zastąpi obecną notatkę do wszystkich zajęć.';
+
+  @override
+  String get noteOneOffTitle => 'Notatka do tych zajęć';
+
+  @override
+  String noteDeleteOneOffMessage(String subject, String type, String date) {
+    return 'Notatka do zajęć $subject ($type), $date, zostanie usunięta. Tego nie da się cofnąć.';
+  }
+
+  @override
+  String get noteDiscardTitle => 'Odrzucić zmiany?';
+
+  @override
+  String get noteDiscardMessage =>
+      'Masz niezapisane zmiany w tej notatce. Jeśli zamkniesz arkusz, przepadną.';
+
+  @override
+  String get noteDiscardConfirm => 'Odrzuć zmiany';
+
+  @override
+  String get noteKeepEditing => 'Edytuj dalej';
+
+  @override
+  String get myNotesTitle => 'Moje notatki';
+
+  @override
+  String get myNotesInPlan => 'W planie';
+
+  @override
+  String get myNotesOutsidePlan => 'Poza planem';
+
+  @override
+  String get myNotesFooter =>
+      'Notatki są zapisane tylko na tym telefonie. Po odinstalowaniu aplikacji znikną.';
+
+  @override
+  String get myNotesEmpty => 'Nie masz jeszcze żadnych notatek';
+
+  @override
+  String get templatesButton => 'Szablony';
+
+  @override
+  String get templatesTitle => 'Szablony planów';
+
+  @override
+  String get templatesIntro => 'Przełączaj się między zapisanymi planami';
+
+  @override
+  String get templateRoleStudent => 'Student';
+
+  @override
+  String get templateRoleLecturer => 'Wykładowca';
+
+  @override
+  String templateStudentName(String course, int year) {
+    return '$course · $year. rok';
+  }
+
+  @override
+  String get templateActive => 'Aktywny';
+
+  @override
+  String get templateConfirm => 'Zatwierdź';
+
+  @override
+  String get templateAdd => 'Dodaj szablon';
+
+  @override
+  String get templateDelete => 'Usuń szablon';
+
+  @override
+  String get templateDeleteTitle => 'Usunąć szablon?';
+
+  @override
+  String templateDeleteMessage(String name) {
+    return '„$name” zniknie z listy. Zawsze możesz dodać ten plan ponownie.';
+  }
 }

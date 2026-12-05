@@ -1,7 +1,7 @@
 // Paski nawigacji (iOS 27 Flat):
 //   * [CustomAppBar] — podstrony: „wstecz" po lewej, tytuł headline na środku,
-//   * [AppLargeTitleBar] — zakładki głównego ekranu: przycisk menu i pod nim
-//     duży tytuł z lewej (Strona główna, Zajęcia, Nowości).
+//   * [AppLargeTitleBar] — zakładki głównego ekranu: przycisk menu i obok,
+//     w tym samym wierszu, duży tytuł (Strona główna, Zajęcia, Nowości).
 //
 // Zachowanie przy przewijaniu („scroll edge", jak w aplikacjach systemowych):
 //   * treść na górze — pasek całkiem przezroczysty, bez linii (jak w makiecie),
@@ -118,10 +118,14 @@ class _CustomAppBarState extends State<CustomAppBar> with _ScrollEdgeMixin {
   }
 }
 
-/// Pasek zakładek głównego ekranu: okrągły przycisk (menu) w wierszu 52 pt,
-/// pod nim duży tytuł z lewej. Tytuł nie zwija się przy przewijaniu — to
-/// wymagałoby przebudowy list zakładek (w tym planu zajęć) na slivery;
-/// zamiast tego pod paskiem włącza się to samo tło co w [CustomAppBar].
+/// Pasek zakładek głównego ekranu (makiety 2c, 3a, 8a): jeden wiersz —
+/// okrągły przycisk (menu), obok duży tytuł, opcjonalnie przyciski po prawej
+/// ([trailing], np. strzałki tygodnia w planie zajęć). Pasek ma tylko ten
+/// wiersz (4 pt nad nim); odstęp pod spodem i ewentualny podtytuł (data w
+/// planie) rysuje zakładka — dzięki temu wysokość paska jest stała dla
+/// wszystkich zakładek i treść nie skacze przy przesuwaniu między nimi.
+/// Tytuł nie zwija się przy przewijaniu; pod paskiem włącza się to samo tło
+/// co w [CustomAppBar].
 ///
 /// Stan przewinięcia podaje powłoka ([scrolledUnder]) — zakładki żyją w jednym
 /// Scaffoldzie i PageView trzyma je wszystkie, więc pasek nie może sam
@@ -133,21 +137,27 @@ class AppLargeTitleBar extends StatelessWidget implements PreferredSizeWidget {
     super.key,
     required this.title,
     required this.leading,
+    this.trailing,
     this.scrolledUnder = false,
   });
 
   final String title;
   final Widget leading;
 
+  /// Przyciski po prawej, na wysokości tytułu. Zmiana (inna zakładka)
+  /// przenika się razem z tytułem.
+  final Widget? trailing;
+
   /// Czy treść bieżącej zakładki wjechała pod pasek.
   final bool scrolledUnder;
 
-  /// Wiersz tytułu: Large Title 41 pt + 8 pt odstępu pod spodem.
-  static const double titleHeight = 49;
+  /// 4 pt nad wierszem + wiersz z przyciskiem 44 pt.
+  static const double height = 48;
+
+  static const Duration _switchDuration = Duration(milliseconds: 180);
 
   @override
-  Size get preferredSize =>
-      const Size.fromHeight(CustomAppBar.height + titleHeight);
+  Size get preferredSize => const Size.fromHeight(height);
 
   @override
   Widget build(BuildContext context) {
@@ -156,7 +166,7 @@ class AppLargeTitleBar extends StatelessWidget implements PreferredSizeWidget {
       systemOverlayStyle: brightness == Brightness.light
           ? SystemUiOverlayStyle.dark
           : SystemUiOverlayStyle.light,
-      toolbarHeight: CustomAppBar.height,
+      toolbarHeight: height,
       backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
@@ -166,39 +176,49 @@ class AppLargeTitleBar extends StatelessWidget implements PreferredSizeWidget {
         scrolledUnder: scrolledUnder,
         color: AppColor.background,
       ),
+      // 16 pt marginesu + 44 pt przycisku; wiersz 4 pt pod górną krawędzią.
       leadingWidth: 60,
       leading: Padding(
-        padding: const EdgeInsets.only(left: 16),
+        padding: const EdgeInsets.only(left: 16, top: 4),
         child: Center(child: leading),
       ),
-      bottom: PreferredSize(
-        preferredSize: const Size.fromHeight(AppLargeTitleBar.titleHeight),
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 180),
-              // Domyślny layout centruje stary i nowy tytuł względem siebie —
-              // tytuły mają różną szerokość, więc krótszy przez czas przejścia
-              // stał przesunięty i na końcu „skakał" w lewo.
-              layoutBuilder: (current, previous) => Stack(
-                alignment: Alignment.centerLeft,
-                children: [...previous, ?current],
-              ),
-              child: Text(
-                title,
-                key: ValueKey(title),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyle.largeTitleEmphasized.copyWith(
-                  color: AppColor.onBackground,
-                ),
-              ),
+      titleSpacing: 12,
+      centerTitle: false,
+      title: Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: AnimatedSwitcher(
+          duration: _switchDuration,
+          // Domyślny layout centruje stary i nowy tytuł względem siebie —
+          // tytuły mają różną szerokość, więc krótszy przez czas przejścia
+          // stał przesunięty i na końcu „skakał" w lewo.
+          layoutBuilder: (current, previous) => Stack(
+            alignment: Alignment.centerLeft,
+            children: [...previous, ?current],
+          ),
+          child: Text(
+            title,
+            key: ValueKey(title),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyle.largeTitleEmphasized.copyWith(
+              color: AppColor.onBackground,
             ),
           ),
         ),
       ),
+      actions: [
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: AnimatedSwitcher(
+            duration: _switchDuration,
+            child: trailing ?? const SizedBox.shrink(),
+          ),
+        ),
+        // Przyciski w [trailing] mają pole dotyku 44 pt ([AppTapTarget]) z
+        // widocznym kształtem w środku — kółko 36 pt stoi wtedy 4 pt dalej od
+        // krawędzi pola, więc margines ekranu (16 pt) liczymy do kształtu.
+        SizedBox(width: trailing == null ? 16 : 12),
+      ],
     );
   }
 }

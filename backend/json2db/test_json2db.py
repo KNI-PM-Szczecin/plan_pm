@@ -373,3 +373,27 @@ def test_load_env_missing_service_key(monkeypatch, parser_output):
     with pytest.raises(EnvironmentError) as exc_info:
         db.load_env()
     assert "SUPABASE_SERVICE_KEY" in str(exc_info.value)
+
+
+def test_load_programs_never_sends_flow_id_as_null(tmp_path):
+    """Zbiorczy upsert wstawia brakujące kolumny jako NULL — program bez id
+    planu nie może jechać w jednej paczce z programami z id, bo skasowałby
+    id zapisane wcześniej."""
+    program = {
+        "program_type": "S", "degree_level": "inż.", "language": "POL",
+        "academic_year": "2026/2027 zima", "course_length": "3.50",
+    }
+    path = tmp_path / "parser.json"
+    path.write_text(json.dumps({"programs": [
+        {**program, "name": "Informatyka", "flow_id": 478},
+        {**program, "name": "Geoinformatyka"},
+    ]}), encoding="utf-8")
+    db = json2db(input=str(path))
+    db.db = MagicMock()
+
+    assert db.load_programs() == 2
+
+    batches = [c.args[0] for c in db.db.table.return_value.upsert.call_args_list]
+    assert [[r["name"] for r in b] for b in batches] == [["Informatyka"], ["Geoinformatyka"]]
+    assert batches[0][0]["flowId"] == 478
+    assert "flowId" not in batches[1][0]

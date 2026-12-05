@@ -1,7 +1,17 @@
 // Lokalny cache SQLite — dwie tabele: lectures i news.
 // Singleton otwierający bazę przy pierwszym dostępie przez getter [database].
+//
+// Zajęcia trzymamy dla KAŻDEGO szablonu planu osobno (kolumna template_id):
+// aktywny szablon i pozostałe są odświeżane przy każdym syncu
+// ([CacheService.syncLectures]), więc przełączenie szablonu pokazuje plan od
+// razu, także bez internetu. Odczyty i czyszczenie bez podanego szablonu
+// dotyczą AKTYWNEGO — Home, Zajęcia, widżety i „Moje notatki" nie muszą
+// wiedzieć o szablonach. Bez szablonu (pominięty onboarding) wiersze mają
+// template_id NULL.
 import 'package:plan_pm/api/models/lecture_model.dart';
+import 'package:flutter/foundation.dart';
 import 'package:plan_pm/api/models/news_model.dart';
+import 'package:plan_pm/global/notifiers/plan_templates_notifier.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 
@@ -11,7 +21,7 @@ class DatabaseService {
 
   DatabaseService._constructor();
 
-  static const int dbVersion = 2;
+  static const int dbVersion = 3;
 
   /// „Wszystkie" newsy — limit dla pełnej listy (zakładka Nowości).
   static const int newsLimitAll = 9999;
@@ -23,10 +33,18 @@ class DatabaseService {
   // zmianie roli/grup nie mignęły stare zajęcia. Rozgrzewa go
   // `app_initialization.dart`, zanim zdejmie splash.
   List<LectureModel>? _lastLectures;
+  String? _lastLecturesTemplateId;
   List<NewsModel>? _lastNews;
   int _lastNewsLimit = 0;
 
-  List<LectureModel>? get lastLectures => _lastLectures;
+  /// Szablon, którego plan pokazuje aplikacja.
+  static String? get _activeTemplateId =>
+      planTemplatesNotifier.value.activeId;
+
+  /// Ostatni odczyt planu AKTYWNEGO szablonu (po przełączeniu szablonu
+  /// odczyt poprzedniego nie jest zwracany).
+  List<LectureModel>? get lastLectures =>
+      _lastLecturesTemplateId == _activeTemplateId ? _lastLectures : null;
 
   /// Ostatnio odczytane newsy przycięte do [limit] — albo `null`, gdy
   /// poprzedni odczyt był węższy i nie wiadomo, czy w tabeli jest ich więcej.
@@ -54,6 +72,7 @@ class DatabaseService {
   static const String _lecturesProgramNameColumnName = "program_name";
   static const String _lecturesYearColumnName = "year";
   static const String _lecturesDegreeLevelColumnName = "degree_level";
+  static const String _lecturesTemplateIdColumnName = "template_id";
 
   // News
   static const String _newsTableName = "news";
@@ -70,6 +89,30 @@ class DatabaseService {
     return _db!;
   }
 
+  /// `ALTER TABLE … ADD COLUMN` tylko, gdy kolumny jeszcze nie ma. Baza
+  /// mogła ją już mieć przy niższym numerze wersji — starsza wersja
+  /// aplikacji otwarta na nowszej bazie (np. build z innego brancha na tym
+  /// samym urządzeniu) obniża numer, ale kolumn nie usuwa, i migracja
+  /// padała na „duplicate column name", a z nią cały odczyt bazy.
+  static Future<void> _addColumnIfMissing(
+    Database db,
+    String column,
+    String type,
+  ) async {
+    final columns = await db.rawQuery('PRAGMA table_info($_lecturesTableName)');
+    if (columns.any((c) => c['name'] == column)) return;
+    await db.execute('ALTER TABLE $_lecturesTableName ADD COLUMN $column $type');
+  }
+
+  /// Testy: zamyka bazę i otwiera kolejną od zera.
+  @visibleForTesting
+  Future<void> resetForTest() async {
+    await _db?.close();
+    _db = null;
+    _lastLectures = null;
+    _lastNews = null;
+  }
+
   Future<Database> getDatabase() async {
     final databaseDirPath = await getDatabasesPath();
     final databasePath = join(databaseDirPath, "master_db.db");
@@ -79,9 +122,15 @@ class DatabaseService {
       version: dbVersion,
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
-          await db.execute('ALTER TABLE $_lecturesTableName ADD COLUMN $_lecturesProgramNameColumnName TEXT');
-          await db.execute('ALTER TABLE $_lecturesTableName ADD COLUMN $_lecturesYearColumnName INTEGER');
-          await db.execute('ALTER TABLE $_lecturesTableName ADD COLUMN $_lecturesDegreeLevelColumnName TEXT');
+          await _addColumnIfMissing(db, _lecturesProgramNameColumnName, 'TEXT');
+          await _addColumnIfMissing(db, _lecturesYearColumnName, 'INTEGER');
+          await _addColumnIfMissing(db, _lecturesDegreeLevelColumnName, 'TEXT');
+        }
+        if (oldVersion < 3) {
+          // Stare wiersze nie wiedzą, do którego szablonu należą — start i
+          // tak synchronizuje plan od nowa.
+          await db.delete(_lecturesTableName);
+          await _addColumnIfMissing(db, _lecturesTemplateIdColumnName, 'TEXT');
         }
       },
       onCreate: (db, version) async {
@@ -101,7 +150,8 @@ class DatabaseService {
           $_lecturesNotesColumnName TEXT,
           $_lecturesProgramNameColumnName TEXT,
           $_lecturesYearColumnName INTEGER,
-          $_lecturesDegreeLevelColumnName TEXT
+          $_lecturesDegreeLevelColumnName TEXT,
+          $_lecturesTemplateIdColumnName TEXT
         );
         ''');
         await db.execute('''
@@ -119,52 +169,64 @@ class DatabaseService {
     return database;
   }
 
-  Future<int> addLecture({
-    int? id,
-    required String name,
-    required String startTime,
-    required String endTime,
-    String? room,
-    String? building,
-    String? location,
-    String? professor,
-    required String group,
-    required String duration,
-    required DateTime date,
-    String? notes,
-    String? programName,
-    int? year,
-    String? degreeLevel,
-  }) async {
+  /// Warunek WHERE dla planu szablonu [templateId] (NULL = bez szablonu).
+  static (String, List<Object?>) _templateWhere(String? templateId) =>
+      templateId == null
+      ? ('$_lecturesTemplateIdColumnName IS NULL', const [])
+      : ('$_lecturesTemplateIdColumnName = ?', [templateId]);
+
+  /// Podmienia plan szablonu [templateId] na [lectures] w jednej transakcji —
+  /// odczyt nigdy nie widzi planu w połowie zapisu.
+  Future<void> replaceTemplateLectures(
+    String? templateId,
+    List<LectureModel> lectures,
+  ) async {
     final db = await database;
-    final Map<String, dynamic> values = {
-      _lecturesIdColumnName: ?id,
-      _lecturesNameColumnName: name,
-      _lecturesStartTimeColumnName: startTime,
-      _lecturesEndTimeColumnName: endTime,
-      _lecturesRoomColumnName: room,
-      _lecturesBuildingColumnName: building,
-      _lecturesLocationColumnName: location,
-      _lecturesProfessorColumnName: professor,
-      _lecturesGroupColumnName: group,
-      _lecturesDurationColumnName: duration,
-      _lecturesDateColumnName: date.toUtc().millisecondsSinceEpoch,
-      _lecturesNotesColumnName: notes,
-      _lecturesProgramNameColumnName: programName,
-      _lecturesYearColumnName: year,
-      _lecturesDegreeLevelColumnName: degreeLevel,
-    };
-    return await db.insert(
-      _lecturesTableName,
-      values,
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    final (where, args) = _templateWhere(templateId);
+    await db.transaction((txn) async {
+      await txn.delete(_lecturesTableName, where: where, whereArgs: args);
+      final batch = txn.batch();
+      for (final lecture in lectures) {
+        batch.insert(_lecturesTableName, {
+          _lecturesNameColumnName: lecture.name,
+          _lecturesStartTimeColumnName: lecture.startTime,
+          _lecturesEndTimeColumnName: lecture.endTime,
+          _lecturesRoomColumnName: lecture.room,
+          _lecturesBuildingColumnName: lecture.building,
+          _lecturesLocationColumnName: lecture.location,
+          _lecturesProfessorColumnName: lecture.professor,
+          _lecturesGroupColumnName: lecture.group,
+          _lecturesDurationColumnName: lecture.duration,
+          _lecturesDateColumnName: lecture.date.toUtc().millisecondsSinceEpoch,
+          _lecturesNotesColumnName: lecture.notes,
+          _lecturesProgramNameColumnName: lecture.programName,
+          _lecturesYearColumnName: lecture.year,
+          _lecturesDegreeLevelColumnName: lecture.degreeLevel,
+          _lecturesTemplateIdColumnName: templateId,
+        });
+      }
+      await batch.commit(noResult: true);
+    });
+    if (templateId == _lastLecturesTemplateId) _lastLectures = null;
   }
 
-  Future<int> clearLectures() async {
+  /// Czyści plan AKTYWNEGO szablonu (zmiana planu w Ustawieniach, zmiana roli).
+  Future<int> clearLectures() => clearTemplateLectures(_activeTemplateId);
+
+  /// Czyści plan szablonu [templateId] (np. usuniętego).
+  Future<int> clearTemplateLectures(String? templateId) async {
+    if (templateId == _lastLecturesTemplateId) _lastLectures = null;
+    final db = await database;
+    final (where, args) = _templateWhere(templateId);
+    return db.delete(_lecturesTableName, where: where, whereArgs: args);
+  }
+
+  /// Czyści plany wszystkich szablonów (nowa wersja aplikacji, „Wyczyść
+  /// pamięć podręczną").
+  Future<int> clearAllLectures() async {
     _lastLectures = null;
     final db = await database;
-    return await db.delete(_lecturesTableName);
+    return db.delete(_lecturesTableName);
   }
 
   Future<int> clearNews() async {
@@ -173,13 +235,18 @@ class DatabaseService {
     return await db.delete(_newsTableName);
   }
 
-  Future<List<LectureModel>> fetchLectures() async {
+  /// Plan szablonu [templateId] — domyślnie AKTYWNEGO.
+  Future<List<LectureModel>> fetchLectures({String? templateId}) async {
+    final id = templateId ?? _activeTemplateId;
     final db = await database;
+    final (where, args) = _templateWhere(id);
     final data = await db.query(
       _lecturesTableName,
+      where: where,
+      whereArgs: args,
       orderBy: '$_lecturesDateColumnName ASC, $_lecturesStartTimeColumnName ASC',
     );
-    return _lastLectures = data.map((row) {
+    final lectures = data.map((row) {
       final date = DateTime.fromMillisecondsSinceEpoch(
         row[_lecturesDateColumnName] as int,
       );
@@ -201,6 +268,13 @@ class DatabaseService {
         degreeLevel: row[_lecturesDegreeLevelColumnName] as String?,
       );
     }).toList();
+    // Ostatni odczyt trzymamy tylko dla aktywnego szablonu — odczyt planu
+    // innego szablonu (sync w tle) nie może go nadpisać.
+    if (templateId == null) {
+      _lastLecturesTemplateId = id;
+      _lastLectures = lectures;
+    }
+    return lectures;
   }
 
   Future<int> addNews({

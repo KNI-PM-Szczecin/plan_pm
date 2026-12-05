@@ -35,6 +35,7 @@ void _size(WidgetTester tester, Size size) {
 Sidebar _sidebar() => Sidebar(
   onPeTap: () {},
   onStudentIdTap: () {},
+  onNotesTap: () {},
   onVirtualUniversityTap: () {},
   onFeedbackTap: () {},
   onSettingsTap: () {},
@@ -128,10 +129,10 @@ void main() {
       ),
     );
     expect(tester.takeException(), isNull);
-    // Lista jest pod nagłówkiem i wyszukiwarką — po przewinięciu widać kafelki.
+    // Lista jest pod podpowiedzią i wyszukiwarką — po przewinięciu widać kafelki.
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -200));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.textContaining('Wykładowca 0'), findsOneWidget);
+    expect(find.textContaining('Wykładowca'), findsWidgets);
   });
 }

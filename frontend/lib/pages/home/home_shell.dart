@@ -13,6 +13,7 @@ import 'package:plan_pm/env_config.dart';
 import 'package:plan_pm/global/theme/colors.dart';
 import 'package:plan_pm/global/widgets/announcement_dialog.dart';
 import 'package:plan_pm/global/widgets/app_bar.dart';
+import 'package:plan_pm/global/widgets/app_dialog.dart';
 import 'package:plan_pm/global/widgets/back_button.dart';
 import 'package:plan_pm/global/widgets/navigation_bar.dart';
 import 'package:plan_pm/global/widgets/sidebar.dart';
@@ -20,7 +21,10 @@ import 'package:plan_pm/global/widgets/whats_new_dialog.dart';
 import 'package:plan_pm/l10n/app_localizations.dart';
 import 'package:plan_pm/pages/home/home_page.dart';
 import 'package:plan_pm/pages/lectures/lectures_page.dart';
+import 'package:plan_pm/pages/lectures/utils/lectures_date_controller.dart';
+import 'package:plan_pm/pages/lectures/widgets/day_selection.dart';
 import 'package:plan_pm/pages/news/news_page.dart';
+import 'package:plan_pm/pages/notes/my_notes_page.dart';
 import 'package:plan_pm/pages/settings/settings_page.dart';
 import 'package:plan_pm/global/utils/external_links.dart';
 import 'package:plan_pm/global/utils/routing.dart';
@@ -29,7 +33,10 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:preload_page_view/preload_page_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-List<Map<String, dynamic>> getPages(BuildContext context) {
+List<Map<String, dynamic>> getPages(
+  BuildContext context,
+  LecturesDateController lecturesDates,
+) {
   final l10n = AppLocalizations.of(context)!;
   // `scrollsUnderBar`: czy lista zakładki wjeżdża pod pasek tytułu. Plan
   // zajęć ma nagłówek z wyborem dnia poniżej paska — jego lista przewija się
@@ -41,8 +48,10 @@ List<Map<String, dynamic>> getPages(BuildContext context) {
       "scrollsUnderBar": true,
     },
     {
-      "widget": const LecturesPage(),
+      "widget": LecturesPage(dateController: lecturesDates),
       "title": l10n.pageTitleLectures,
+      // Strzałki tygodnia na wysokości tytułu (makieta 2c).
+      "trailing": WeekButtons(controller: lecturesDates),
       "scrollsUnderBar": false,
     },
     {
@@ -83,6 +92,10 @@ class _MyHomePageState extends State<MyHomePage>
     initialPage: 0,
   );
 
+  // Wybrany dzień planu — dzielą go strzałki w pasku i zakładka Zajęcia.
+  static const _lecturesTabIndex = 1;
+  final LecturesDateController _lecturesDates = LecturesDateController();
+
   @override
   void initState() {
     super.initState();
@@ -109,7 +122,23 @@ class _MyHomePageState extends State<MyHomePage>
   void dispose() {
     _sidebarController.dispose();
     _preloadPageController.dispose();
+    _lecturesDates.dispose();
     super.dispose();
+  }
+
+  /// Tapnięcie zakładki w dolnym pasku. Zajęcia wracają przy tym na dzisiejszy
+  /// dzień — także tapnięte ponownie, gdy już są otwarte — żeby po
+  /// przewinięciu planu w przyszłość nie trzeba było wracać strzałkami
+  /// (prośba użytkownika, 12.2026). Przesunięcie stron palcem zostawia
+  /// wybrany dzień bez zmian.
+  void _onTabTap(int newIndex) {
+    if (newIndex == _lecturesTabIndex) _lecturesDates.goToToday();
+    setState(() => _currentIndex = newIndex);
+    _preloadPageController.animateToPage(
+      newIndex,
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOut,
+    );
   }
 
   void _openExternal(String url) {
@@ -129,9 +158,8 @@ class _MyHomePageState extends State<MyHomePage>
 
     if (kDebugWhatsNew) {
       if (!mounted) return;
-      await showDialog(
+      await showAppDialog(
         context: context,
-        barrierDismissible: false,
         builder: (_) => WhatsNewDialog(version: version, changes: changes),
       );
       return;
@@ -149,9 +177,8 @@ class _MyHomePageState extends State<MyHomePage>
     if (lastSeen == version) return;
 
     if (!mounted) return;
-    await showDialog(
+    await showAppDialog(
       context: context,
-      barrierDismissible: false,
       builder: (_) => WhatsNewDialog(version: version, changes: changes),
     );
     await prefs.setString('last_whats_new_version', version);
@@ -186,9 +213,8 @@ class _MyHomePageState extends State<MyHomePage>
     }
 
     if (!mounted) return;
-    await showDialog(
+    await showAppDialog(
       context: context,
-      barrierDismissible: false,
       builder: (_) => AnnouncementDialog(announcement: announcement!),
     );
 
@@ -200,7 +226,7 @@ class _MyHomePageState extends State<MyHomePage>
 
   @override
   Widget build(BuildContext context) {
-    final pages = getPages(context);
+    final pages = getPages(context, _lecturesDates);
     final l10n = AppLocalizations.of(context)!;
     final sidebarWidth = MediaQuery.of(context).size.width * 0.84;
 
@@ -215,6 +241,7 @@ class _MyHomePageState extends State<MyHomePage>
             backgroundColor: AppColor.background,
             appBar: AppLargeTitleBar(
               title: pages[_currentIndex]['title'],
+              trailing: pages[_currentIndex]['trailing'],
               scrolledUnder: _scrolledUnder[_currentIndex] ?? false,
               leading: AppNavButton(
                 icon: LucideIcons.menu,
@@ -242,14 +269,7 @@ class _MyHomePageState extends State<MyHomePage>
                     // zostawiał systemowy. 18 pt odpowiada dawnemu wyglądowi.
                     iconSize: 18,
                     currentIndex: _currentIndex,
-                    onTap: (newIndex) {
-                      setState(() => _currentIndex = newIndex);
-                      _preloadPageController.animateToPage(
-                        newIndex,
-                        duration: const Duration(milliseconds: 200),
-                        curve: Curves.easeOut,
-                      );
-                    },
+                    onTap: _onTabTap,
                     items: [
                       CNTabBarItem(
                         label: l10n.pageTitleHome,
@@ -267,14 +287,7 @@ class _MyHomePageState extends State<MyHomePage>
                   )
                 : CustomNavigationBar(
                     index: _currentIndex,
-                    onChange: (newIndex) {
-                      setState(() => _currentIndex = newIndex);
-                      _preloadPageController.animateToPage(
-                        newIndex,
-                        duration: const Duration(milliseconds: 200),
-                        curve: Curves.easeOut,
-                      );
-                    },
+                    onChange: _onTabTap,
                   ),
             body: Stack(
               children: [
@@ -356,6 +369,13 @@ class _MyHomePageState extends State<MyHomePage>
                           _openExternal(ExternalLinks.physicalEducation),
                       onStudentIdTap: () =>
                           _openExternal(ExternalLinks.studentId),
+                      onNotesTap: () {
+                        _closeSidebar();
+                        Navigator.push(
+                          context,
+                          appRoute((_) => const MyNotesPage()),
+                        );
+                      },
                       onVirtualUniversityTap: () =>
                           _openExternal(ExternalLinks.virtualUniversity),
                       // Dubel z Ustawień — celowo, żeby nie trzeba było go szukać.
@@ -379,9 +399,8 @@ class _MyHomePageState extends State<MyHomePage>
                           locale,
                         );
                         if (!context.mounted) return;
-                        showDialog(
+                        showAppDialog(
                           context: context,
-                          barrierDismissible: false,
                           builder: (_) => WhatsNewDialog(
                             version: version,
                             changes: changes,

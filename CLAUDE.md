@@ -145,6 +145,12 @@ Widgety czytają z DatabaseService → opcjonalnie WidgetService.pushTodayLectur
 > poprzedniego kierunku do skutku. Dlatego `InputPage._continue` przy zmianie
 > planu (kierunek/specjalizacja/rok/tryb/stopień) czyści też `groups` w prefs.
 
+> **Startowy sync: równolegle i `retry: false`** (`startupSync` w `app_initialization.dart`).
+> postgrest 2.x ponawia GET po **każdym** wyjątku (także brak DNS) 3 razy z
+> backoffem 1 + 2 + 4 s — dwa syncy po kolei trzymały splash offline ~15 s.
+> Na starcie jest cache, więc nieudany sync po prostu zostawia stary plan;
+> pull-to-refresh i reszta wywołań zostają z retry. Test: `test/startup_sync_test.dart`.
+
 > **Re-entrancy guard:** `CacheService.syncLectures()` i `syncNews()` cache'ują aktualnie trwający `Future`. Równoległe wywołania zwracają to samo Future zamiast startować drugi sync — chroni przed duplikacją w SQLite (każdy sync robi `clearLectures()` + insert loop na auto-incremented ID). Nie obchodź tego mechanizmu wywołując prywatne `_runLecturesSync`.
 
 **Fetchowanie zajęć z SQLite:**
@@ -203,6 +209,24 @@ zapisuje `unofficial_notice_acknowledged`; `app_initialization.dart` pokazuje go
 raz każdemu, kto przeszedł onboarding wcześniej. Stale: `OfficialScheduleNote` pod
 planem i sekcja „Źródło danych" w „O aplikacji". Nie usuwać bez zgody uczelni.
 
+**Link do planu na stronie uczelni:** stopka `OfficialScheduleNote` otwiera plan
+studenta (`/Plany/PlanyTokow/{flowId}`), nie stronę główną. Id toku to
+`programs."flowId"`: mapper zna go dla każdego planu, scrapper dokłada go do
+wpisu, parser trzyma go per „Plan dla toku" (ta sama nazwa pod dwoma id → większe,
+nowsze), a `json2db` wysyła go tylko, gdy jest — osobną paczką, bo bulk upsert
+postgresta bierze sumę kluczy i brakujący zapisałby `NULL`. Aplikacja pyta o
+ścieżkę przy tapnięciu (`fetchActiveOfficialPlanPath`, 3 s, bez retry); brak id,
+błąd albo timeout = strona główna. **Wykładowca** dostaje swój plan
+(`/Plany/PlanyProwadzacych/{personId}`): wiersze zajęć niosą tylko nazwisko, więc
+`teachers."personId"` uzupełnia osobny moduł `lecturer_links` — przechodzi strony
+prowadzących na stronie uczelni (id 1–1200, w 12.2026 zajęte 327–789) i dopasowuje
+nagłówek „Plan dla prowadzącego: <tytuł> <imię nazwisko>": najpierw dokładnie
+tytuł + nazwisko, potem samo nazwisko, gdy pasuje do jednej osoby (awans „mgr" →
+„dr inż.", sklejony tytuł z parsera); to samo nazwisko pod dwoma id → większe.
+Upsert pełnych wierszy, tylko zmienionych; mniej niż 50 stron = nic nie zapisuje.
+Ekran zastrzeżenia i „O aplikacji" zostają przy stronie głównej. Testy:
+`test/official_schedule_link_test.dart`, `backend/lecturer_links/test_lecturer_links.py`.
+
 **Przełączanie roli w ustawieniach** (`role_info.dart`):
 - Wykładowca → student: `_switchToStudent()` **nie zmienia trybu od razu** — tylko otwiera `InputPage(isRoleSwitch: true)`. Tryb zmienia się dopiero w `GroupSelectionPage.onConfirm/onSkip`.
 - Student → wykładowca: `_switchToLecturer()` → `LecturerSelectionPage` → po wyborze: zmień tryb, sync obu cache.
@@ -241,6 +265,15 @@ Android — pełne tło. Ekran musi mieć `extendBodyBehindAppBar: true`.
 - `flexibleSpace` dostaje luźne ograniczenia — tło musi być w `SizedBox.expand`,
   inaczej zwija się do 0 px (test: `test/app_bar_scroll_edge_test.dart`).
 - Linia musi być **na zewnątrz** `ClipRect`/`BackdropFilter`, inaczej blenduje się z tłem.
+
+**Powiększony tekst systemu: najwyżej 200%** (`MediaQuery.withClampedTextScaling`
+w builderze `MaterialApp`, `app.dart`). Tyle daje Android i na tym układ jest
+sprawdzony (12.2026, PL/UK/EN); rozmiary dostępności iOS idą do ~310%, przy
+których rozpadał się wybór dnia („Mo n") i nagłówek listy. Elementy z tekstem
+mają **minimalną**, nie stałą wysokość (pigułka „Szablony", „Dodaj notatkę",
+nagłówek edytora notatki), a glif-ikona „i" uwagi nie skaluje się
+(`TextScaler.noScaling`). Zrzuty: `screenshots/notes-and-templates/*font200*`,
+`*ax_xxxl*`.
 
 **Tylko pion:** orientacja zablokowana w trzech miejscach — `Info.plist`
 (`UISupportedInterfaceOrientations`, także `~ipad`), `AndroidManifest.xml`
@@ -284,6 +317,93 @@ skrzydło pomijane — pastylki per sala były za ciężkie), widżety ekranu g�
 dostają `compactRooms` („Willowa B1 117 +3").
 Testy: [`test/rooms_test.dart`](frontend/test/rooms_test.dart).
 
+**Nagłówki (11.2026):** zakładki (Home/Zajęcia/Nowości) mają `AppLargeTitleBar`
+w JEDNYM wierszu: menu 44 + tytuł obok, pasek ma stałe 48 pt (4 + 44) na
+wszystkich zakładkach — odstęp pod nim i podtytuł rysuje zakładka. Data
+Zajęć stoi pod tytułem w `DaySelection`, strzałki tygodnia są w pasku
+(`trailing`), więc wybrany dzień trzyma `LecturesDateController` tworzony
+w `home_shell.dart`. Tapnięcie „Zajęcia" w dolnym pasku (także ponowne, na
+otwartej zakładce) wraca na dziś (`goToToday`, ten sam dzień startowy co przy
+starcie); przesunięcie stron palcem zostawia wybrany dzień (prośba
+użytkownika, 12.2026). Ekrany z cofaniem: tytuł w `CustomAppBar`, nigdy duży
+tytuł pod przyciskiem (poza onboardingiem z ikoną).
+Małe przyciski z ikoną: `AppCircleButton` (pole dotyku 44 pt przez
+`AppTapTarget`, gdy kółko jest mniejsze).
+
+**Alerty:** jeden wzór — `AppDialog` (kółko 56, tytuł, opis, przycisk główny,
+opcjonalnie szary drugi 8 pt niżej), karta `groupedSurfaceElevated`
+(#2C2C2E w ciemnym) z obwódką `separator` i cieniem. Zawsze przez
+`showAppDialog(builder:)`, potwierdzenia usunięcia/odrzucenia przez
+`showAppConfirmDialog` (czerwony `AppButtonVariant.destructive`).
+
+**Uwaga ≠ notatka.** *Uwaga* to pole `notes` zajęć z planu uczelni (wiersz
+„Uwagi", ikona ⓘ przed strzałką karty). Uczelnia wpisuje w puste pole
+dosłowne „Brak" (scrape 24.09.2026: 4842×) — `normalizeRemark` traktuje je,
+`null` i pusty tekst jako brak, inaczej ikona świeci na każdej karcie.
+*Notatka* to tekst usera (`LectureNote`, `lectureNotesNotifier`, tylko
+SharedPreferences, wspólne dla szablonów). Klucz: znormalizowana nazwa
+przedmiotu + typ zajęć z kodu grupy (`classTypeOf`: tylko kod, nie pula —
+obieralne P0**L**06 to laboratorium). Edytor: `note_editor_sheet.dart` —
+ściągnięcie arkusza `showModalBottomSheet` pomija `PopScope`, dlatego przy
+zmienionej treści arkusz sam przejmuje przeciągnięcie (`maybePop`).
+Przełącznik w edytorze: „Wszystkie zajęcia" (klucz jak wyżej, domyślny) albo
+„Tylko te zajęcia" — `LectureNote.occurrence` (dzień + godzina rozpoczęcia,
+klucz `…|2026-12-03 08:00`), działa jak wyjątek w kalendarzu:
+`noteForLecture` przy tym terminie oddaje wyjątek, przy innych notatkę pary.
+Zapis „Wszystkie zajęcia" z wyjątku nadpisuje notatkę pary i zdejmuje
+wyjątek (`save(replacing:)`). Stary zapis bez `occurrence` = notatka do
+wszystkich zajęć; uszkodzony termin pomija wpis. Karta musi dostać `date`,
+inaczej przełącznika nie ma (szkielet, „Moje notatki" dla notatki pary).
+Testy: `lecture_notes_test.dart`, `note_editor_scope_test.dart`.
+Ciemne pola karty mają 45% (nie 40% z makiety) — test
+`lecture_contrast_test.dart` pilnuje ≥ 4,5:1 na każdym gradiencie; pastel
+zostaje przy ciemnym tekście i jasnych polach.
+
+**Szablony planów:** źródłem prawdy o AKTYWNYM planie zostają ustawienia
+planu (prefs + `Student`/`Lecturer`/`AppModeManager`) — z nich czyta cała
+aplikacja. `planTemplatesNotifier.captureActivePlan()` kopiuje je do
+aktywnego szablonu przy starcie (migracja: jeden szablon z BIEŻĄCEJ roli,
+dane drugiej roli w prefs są ignorowane) i po każdej zmianie planu
+(`GroupSelectionPage._finish`, `applyLecturerSelection`). Przełączenie:
+`activatePlanTemplate` (prefs, tryb — wykładowca włącza widok 7-dniowy —
+i sync obu cache). Dodawanie/edycja idą tymi samymi ekranami co onboarding,
+z `PlanFlowTarget`: `TemplateTarget` nie pisze do ustawień, oddaje szkic do
+`finishTemplateFlow` (nowy szablon = aktywny; edycja nie aktywuje) i wraca
+`popUntil` na listę. Nie zapisuj planu z ekranów przepływu z pominięciem
+celu — przerwanie przepływu szablonu ma niczego nie zmieniać.
+Wybór roli jest tylko przy **dodawaniu**. „Edytuj" go pomija (rola szablonu
+jest znana): student ląduje od razu na grupach, z `InputPage` pod spodem
+(wstecz = zmiana kierunku/roku), wykładowca od razu na liście prowadzących
+(`pushLecturerSelection`, spinner na „Edytuj" w trakcie pobierania).
+Ekran szablonów działa jak inne ekrany wyboru: tapnięcie karty ją zaznacza
+(kółko + obramowanie), „Aktywny" zostaje przy bieżącym planie, a na dole jest
+**„Zatwierdź"** — przełącza na zaznaczony (`activatePlanTemplate` bez czekania
+na sync) i wraca do planu. „Dodaj szablon" to „+" w pasku i kafelek na końcu
+listy, **nigdy** przycisk na dole — tam z przyzwyczajenia wciska się
+zatwierdzenie. Gdy aktywny zmieni się sam (nowy szablon, usunięcie),
+zaznaczenie wraca na aktywny. Test: `plan_templates_page_test.dart`.
+
+**Cache planów szablonów:** tabela `lectures` ma `template_id` (baza v3) i
+trzyma plan KAŻDEGO szablonu. `DatabaseService.fetchLectures()`/
+`clearLectures()` bez argumentu działają na aktywnym szablonie (Home,
+Zajęcia, widżety, „Moje notatki" nic o szablonach nie wiedzą);
+`clearAllLectures()` przy nowej wersji i „Wyczyść pamięć". `syncLectures()`
+odświeża aktywny, podbija `lecturesRevision`, a potem `syncOtherTemplates()`
+pobiera w tle plany pozostałych (jedno zapytanie na szablon, ~kilkadziesiąt
+KB). Sync jest powiązany z id szablonu: przełączenie w trakcie syncu czeka na
+poprzedni zamiast dostać jego Future. Sync aktywnego pobiera z bieżących
+ustawień (InputPage synchronizuje przed zapisem do szablonu), więc sync,
+którego szablon przestał być aktywny, zanim przyszła jego kolej (szybkie
+a → b → c), nic nie robi — inaczej b dostałby plan c. „Użyj" NIE czyści bazy przed
+pobraniem — pokazuje zapisaną kopię (`notifyLecturesChanged`) i dociąga
+świeżą; bez sieci zostaje kopia + snackbar. Migracje dokładają kolumny przez
+`_addColumnIfMissing`: starszy build (np. z `main`) otwarty na nowszej bazie
+obniża jej numer wersji, ale kolumn nie usuwa, a goły `ALTER TABLE` padał wtedy
+na „duplicate column name" i z nim cały odczyt bazy. Testy: `lecture_cache_test.dart`
+(baza) i `cache_service_test.dart` (sync na atrapie backendu:
+`CacheService().backendService = …`); oba na sqflite_common_ffi, każdy we
+własnym katalogu bazy — pliki testów biegną równolegle.
+
 **AnimatedSwitcher na checkmarkach:** Wzorzec `ScaleTransition + FadeTransition` z `ValueKey('check')`/`ValueKey('empty')` — użyty w language_page i appearance_page.
 
 **RefreshIndicator za AppBarem:** Ustaw `edgeOffset: MediaQuery.of(context).padding.top` — przy `extendBodyBehindAppBar` `padding.top` zawiera już całą wysokość paska (także duży tytuł), więc dokładanie `kToolbarHeight` przesuwa spinner za nisko.
@@ -317,7 +437,7 @@ Architektura "data bridge": Flutter zapisuje JSON do shared storage, natywny wid
 - **Jeden skalowalny (resizable) widżet** — pojedyncza klasa `ScheduleWidgetProvider` w [`ScheduleWidgetProvider.kt`](frontend/android/app/src/main/kotlin/com/piotrwittig/plan_pm/ScheduleWidgetProvider.kt) (iOS ma osobne, stałe rozmiary — to dotyczy tylko Androida):
   - **Liczba kart dopasowuje się do realnej wysokości** przez `cardCountForHeight()` — czyta bieżącą wysokość z `getAppWidgetOptions()` (`onUpdate` i `onAppWidgetOptionsChanged`), więc jeden kod obsługuje widżet od 1 karty (mały) do `MAX_CARDS` (=10) kart (pełna wysokość). Wzór rezerwuje stały border (`2 × CARD_INSET_DP`) i upycha tyle kart, ile się mieści. **Brak dynamicznego paddingu w runtime** — border jest wpieczony w layout (patrz niżej), więc marginesy nie „skaczą" przy resize. `MAX_CARDS` **musi równać się** liczbie slotów `widget_card_*` w layoucie; gradienty (grad_0..7, 8 szt.) cyklują dla slotów 9–10.
   - Provider-info: [`schedule_widget.xml`](frontend/android/app/src/main/res/xml/schedule_widget.xml) z `android:resizeMode="horizontal|vertical"` → skalowalny w obu osiach. Domyślny rozmiar `targetCellWidth=4`/`targetCellHeight=3` (Android 12+) oraz `minWidth`/`minHeight` (starsze). Zakres skalowania: `minResizeWidth`(110dp ≈ 2 kolumny)/`minResizeHeight` … `maxResizeWidth`/`maxResizeHeight`. **Uwaga na stary algorytm launchera `ceil((minHeight+30)/70)` wierszy** — za duże `minHeight` sprawia, że launcher **chowa widżet z pickera**; dlatego `minHeight=224dp` (≈3 karty), nie więcej.
-  - **Skracanie nazw do inicjałów przy wąskim widżecie:** provider mierzy szerokość tytułu (`Paint.measureText`, font 14sp bold) względem realnej szerokości widżetu (`OPTION_APPWIDGET_MIN_WIDTH` − inset − padding karty). Gdy nazwa się nie mieści, `fitTitle()` skraca wszystkie słowa poza ostatnim do inicjału, np. „Bazy danych" → „B.Danych" (jednowyrazowe zostają bez zmian, `maxLines=1 ellipsize=end` to ostateczny fallback). Karty rektorskie rezerwują dodatkowo miejsce na ikonę ostrzeżenia.
+  - **Skracanie nazw do inicjałów przy wąskim widżecie:** provider mierzy szerokość tytułu (`Paint.measureText`, bold) względem realnej szerokości widżetu (`OPTION_APPWIDGET_MIN_WIDTH` − inset − padding karty). Rozmiar tytułu i padding karty to `@dimen/widget_title_text_size`/`widget_card_text_padding`, wspólne z layoutem i czytane w Kotlinie przez `getDimensionPixelSize` — **tak jak robi to TextView**. TextView zaokrągla 14sp do pełnych pikseli (36,75 → 37 px przy gęstości 2,625), a przy zhintowanych szerokościach glifów te 0,25 px nie skaluje się liniowo: na 36,75 px „Systemy transportowe" miało 361 px, narysowane 378 px, w tytule 365 px — więc „mieściło się" i kończyło jako „Systemy transporto…" (12.2026). Nie mierz na `applyDimension`. Gdy nazwa się nie mieści, `fitTitle()` woła czystą funkcję `WidgetTitle.fit()` ([`WidgetTitle.kt`](frontend/android/app/src/main/kotlin/com/piotrwittig/plan_pm/WidgetTitle.kt)): skraca słowa do inicjału **od lewej, po jednym, aż się zmieści**. Ostatnie słowo skraca się dopiero na końcu, gdy reszta to już inicjały i dalej się nie mieści („Systemy transportowe" → „S.Transportowe" → „S.T.", „Konstrukcja maszyn i grafika inżynierska" → … → „K.M. i G.I."), a słowa 1–2 znakowe (spójniki/przyimki „w", „i", „na", skróty „VR", „3D", myślnik) zostają dosłownie, z wielkością liter. To samo dotyczy tokenów bez małej litery lub z cyfrą („III", „B+R", „4.0") i niezaczynających się od litery („(ang.)"). Inicjał skleja się z następnym inicjałem albo długim słowem (to dostaje wielką literę), a krótkie słowa oddziela spacja: „Bazy danych" → „B.Danych", „Programowanie w silnikach graficznych i VR" → … → „P. w S.G. i VR" (wcześniej „P.W.S.G.I.VR", zgłoszenie 12.2026). Jednowyrazowe nazwy zostają bez zmian; gdy nie mieści się nawet najkrótsza wersja, ostatecznym fallbackiem jest `maxLines=1 ellipsize=end`. Testy JVM: `WidgetTitleTest` (`cd frontend/android && ./gradlew :app:testDebugUnitTest --tests '*WidgetTitleTest'`). iOS nie skraca (tylko `lineLimit(1)`). Karty rektorskie rezerwują dodatkowo miejsce na ikonę ostrzeżenia.
   - **Sala chowana na najmniejszym widżecie:** poniżej `LOCATION_MIN_WIDTH_DP` (200dp ≈ 2 kolumny) `showLocation=false` → pole sali jest `GONE` (nie zawija się, nie ściska czasu). Powyżej progu sala pokazuje się w całości; ma `maxLines=1`+`ellipsize=end`, więc przy średniej szerokości nie zawija się (najwyżej ucina).
   - Jeden `<receiver name=".ScheduleWidgetProvider">` w `AndroidManifest.xml`, etykieta `widget_label` w `res/values/strings.xml`. Flutter odświeża tę jedną nazwę w `widget_service.dart` (`_androidWidgetName`).
 - Layout współdzielony: [`widget_schedule.xml`](frontend/android/app/src/main/res/layout/widget_schedule.xml) — 10 slotów kart. **Białe tło (`widget_box`) jest `match_parent`** — wypełnia cały footprint (brak przezroczystej martwej strefy, cały widżet klikalny). Karty są przyklejone do góry (`gravity="top"`) ze **stałym** paddingiem `@dimen/widget_card_inset` — border góra/boki jest zawsze jednakowy, a karty **nie ruszają się** przy resize (brak pulsowania). Gdy footprint jest wyższy niż potrzeba na karty, nadwyżka to białe wypełnienie pod ostatnią kartą (pojawia się tylko gdy widżet jest wyższy niż wypełniają go zajęcia).
@@ -383,7 +503,7 @@ cp .env.example .env        # uzupełnij klucze Supabase (jeśli plik istnieje)
 ```
 main.py
   └── Mapper      → odkrywa ID planów (output/mapper.json)
-  └── HttpScrapper → pobiera dane HTML przez POST (output/scrapper.json)
+  └── HttpScrapper → pobiera dane HTML przez POST, dokłada flow_id (output/scrapper.json)
   └── Parser      → normalizuje, deduplikuje, parsuje (output/parser.json)
   └── json2db     → upsertuje do Supabase
 ```
@@ -396,6 +516,7 @@ python main.py [--workers N]      # pełny pipeline (domyślnie 10 workerów)
 python -m json2db.json2db --input ./output/parser.json [--clear] [--dry-run]
 python -m structure_updater.structure_updater [--dry-run]
 python -m structure_check.structure_check [--no-notify] [--strict]
+python -m lecturer_links.lecturer_links [--dry-run]   # teachers.personId (link do planu wykładowcy)
 python -m admin.app               # panel admina pod localhost:5050
 python -m mcp_server.server        # MCP server (stdio) do sterowania backendem przez agenta
 ```
@@ -468,7 +589,11 @@ feature/*  ──PR──►  main  ──PR──►  deployment  ──push─
 ### Jenkins — dzienna propagacja ([`Jenkinsfile`](Jenkinsfile))
 
 `Checkout → Set up Python → Scrape → Sanity gate → Load into production →
-Refresh structure → Structure check`. Dwa ostatnie etapy pilnują tego, co widzi
+Refresh structure → Structure check → Lecturer plan links`. Ostatni etap
+(`lecturer_links`) uzupełnia `teachers."personId"` pod link w stopce
+wykładowcy; porażka = `UNSTABLE`, nic nie czyści i nie zgłasza się na Discord
+(`main.py` też go woła, a błąd tylko wypisuje). Etapy `Refresh structure` i
+`Structure check` pilnują tego, co widzi
 student: `structure_updater` odświeża listy w onboardingu (bez tego nowa
 specjalizacja jest niewybieralna), a `structure_check` raportuje plany, których
 nazwa wypadła z drzewka. Żaden z nich nie czyści zajęć — bramka bezpieczeństwa
@@ -518,12 +643,20 @@ każdy w `catchError` — porażka jednego nie blokuje drugiego. `DRY_RUN` ustaw
 `upload_to_*`; tak puszcza się pierwszy build na nowej maszynie, bo store'y nie
 przyjmą dwa razy tego samego numeru builda.
 
-**GitHub release z APK:** po uploadzie na Play lane pobiera universal APK
-wygenerowane przez Google (`download_play_apk` w Android Fastfile) i job
+**Trzy lane'y:** `ios deploy` wysyła iOS, `android deploy` wysyła AAB do Play,
+a `android github` pobiera i publikuje APK niezależnie od uploadu do sklepów.
+W Jenkinsie `DEPLOY_GITHUB` pozwala uruchomić tylko publikację istniejącej wersji.
+
+**GitHub release z APK:** osobny lane pobiera universal APK
+wygenerowane przez Google (`download_play_apk` w Android Fastfile), sprawdza
+brak ochrony instalatora/licencji Play, podpis i kompletność paczki, a job
 publikuje je jako release `vX.Y.Z` (credential `planpm-github-token`). Celowo
 nie lokalny `flutter build apk`: Play App Signing podpisuje apkę kluczem
 Google, więc APK z kluczem uploadowym nie instaluje się na wersję ze sklepu.
 Porażka etapu = `UNSTABLE`, nie `FAILURE`.
+Przed nowym wydaniem APK do sideloadingu wyłącz wymóg instalacji z Google Play
+w ustawieniach automatycznej ochrony Play Console. Chroniony APK jest usuwany
+i nie trafia do release. Samo wyłączenie ustawienia nie naprawia starego pliku.
 
 ### Workflow checks (GitHub Actions — zostały tylko bramki PR)
 

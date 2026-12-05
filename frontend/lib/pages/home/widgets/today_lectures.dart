@@ -4,8 +4,10 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:plan_pm/service/cache_service.dart';
 import 'package:plan_pm/api/models/lecture_model.dart';
 import 'package:plan_pm/global/theme/colors.dart';
+import 'package:plan_pm/global/theme/typography.dart';
 import 'package:plan_pm/global/utils/extensions.dart';
 import 'package:plan_pm/global/widgets/app_state_card.dart';
 import 'package:plan_pm/pages/home/widgets/home_section.dart';
@@ -35,12 +37,14 @@ class _TodayLecturesState extends State<TodayLectures> {
   void initState() {
     super.initState();
     widget.refreshNotifier?.addListener(_refreshLectures);
+    CacheService().lecturesRevision.addListener(_refreshLectures);
     _fetchData();
   }
 
   @override
   void dispose() {
     widget.refreshNotifier?.removeListener(_refreshLectures);
+    CacheService().lecturesRevision.removeListener(_refreshLectures);
     super.dispose();
   }
 
@@ -82,12 +86,7 @@ class _TodayLecturesState extends State<TodayLectures> {
               _cachedData == null) {
             return LectureListSkeleton(
               count: 2,
-              header: Text(
-                DateFormat.MMMMEEEEd(
-                  Localizations.localeOf(context).toLanguageTag(),
-                ).format(currentDate).toCapitalizedFirst,
-                style: TextStyle(color: AppColor.onBackgroundVariant),
-              ),
+              header: _DayLabel(currentDate),
             );
           }
           final unfilteredLectures = snapshot.data ?? _cachedData ?? [];
@@ -150,6 +149,7 @@ class _TodayLecturesState extends State<TodayLectures> {
                         professor: lecture.professor,
                         group: lecture.group,
                         duration: lecture.duration,
+                      date: lecture.date,
                         programName: lecture.programName,
                         year: lecture.year,
                         degreeLevel: lecture.degreeLevel,
@@ -165,16 +165,7 @@ class _TodayLecturesState extends State<TodayLectures> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         spacing: 8,
                         children: [
-                          Text(
-                            // Jak nagłówek w Zajęciach: pełne nazwy, bez
-                            // skrótów z kropkami i bez roku.
-                            DateFormat.MMMMEEEEd(
-                              Localizations.localeOf(context).toLanguageTag(),
-                            ).format(groups.keys.toList()[index]).toCapitalizedFirst,
-                            style: TextStyle(
-                              color: AppColor.onBackgroundVariant,
-                            ),
-                          ),
+                          _DayLabel(groups.keys.toList()[index]),
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             spacing: 12,
@@ -189,6 +180,30 @@ class _TodayLecturesState extends State<TodayLectures> {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// Data dnia nad jego kartami. Wcięta jak nagłówek sekcji ([HomeSection]) —
+/// stoi w jednej linii z „Twoje 3 najbliższe zajęcia", nie z krawędzią karty.
+/// Pełne nazwy, bez skrótów z kropkami i bez roku — jak data w Zajęciach.
+class _DayLabel extends StatelessWidget {
+  const _DayLabel(this.date);
+
+  final DateTime date;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Text(
+        DateFormat.MMMMEEEEd(
+          Localizations.localeOf(context).toLanguageTag(),
+        ).format(date).toCapitalizedFirst,
+        style: AppTextStyle.subheadline.copyWith(
+          color: AppColor.labelSecondary,
+        ),
       ),
     );
   }

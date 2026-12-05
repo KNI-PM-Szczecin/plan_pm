@@ -81,7 +81,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get todayDataNaN => 'No classes for today';
 
   @override
-  String lectureLength(num lecturesLength) {
+  String lectureLength(int lecturesLength) {
     String _temp0 = intl.Intl.pluralLogic(
       lecturesLength,
       locale: localeName,
@@ -214,10 +214,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get additionalInformation => 'Additional information';
 
   @override
-  String get notesLabel => 'Notes';
+  String get remarksLabel => 'Remarks';
 
   @override
-  String get emptyNotesLabel => 'Empty';
+  String get remarksEmpty => 'None';
 
   @override
   String get rectorHoursBadge => 'Rector\'s hours';
@@ -452,7 +452,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String durationHoursMinutes(int hours, int minutes) {
-    return '${hours}h ${minutes}min';
+    return '$hours h $minutes min';
   }
 
   @override
@@ -610,4 +610,169 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get couldNotOpenLink => 'Could not open the link';
+
+  @override
+  String get remarkIconLabel => 'Class remark';
+
+  @override
+  String groupWithTypeLabel(String type) {
+    return 'Group · $type';
+  }
+
+  @override
+  String get classTypeAuditorium => 'Auditorium';
+
+  @override
+  String get classTypeClasses => 'Classes';
+
+  @override
+  String get classTypeLabs => 'Laboratory';
+
+  @override
+  String get classTypeProject => 'Project';
+
+  @override
+  String get classTypeSimulator => 'Simulator';
+
+  @override
+  String get classTypeOther => 'Other class';
+
+  @override
+  String get cancelAction => 'Cancel';
+
+  @override
+  String get deleteAction => 'Delete';
+
+  @override
+  String get noteMyNote => 'My note';
+
+  @override
+  String get noteAdd => 'Add note';
+
+  @override
+  String get noteEditorTitle => 'Note';
+
+  @override
+  String get noteEditorHint =>
+      'E.g. test date, what to bring, consultation room';
+
+  @override
+  String get noteEditorFieldLabel => 'Note text';
+
+  @override
+  String noteEditorCounter(int count, int max) {
+    return '$count / $max';
+  }
+
+  @override
+  String get noteDelete => 'Delete note';
+
+  @override
+  String get noteDeleteTitle => 'Delete note?';
+
+  @override
+  String noteDeleteMessage(String subject, String type) {
+    return 'The note for $subject ($type) will be deleted. This can\'t be undone.';
+  }
+
+  @override
+  String get noteScopeOneOff => 'Only this class';
+
+  @override
+  String get noteScopeAll => 'All classes';
+
+  @override
+  String noteScopeOneOffHint(String date) {
+    return 'Shows only on the class on $date.';
+  }
+
+  @override
+  String noteScopeAllHint(String type) {
+    return 'Shows on every class of this subject ($type).';
+  }
+
+  @override
+  String get noteScopeOneOffOverrides =>
+      'On this class it replaces your note for all classes.';
+
+  @override
+  String get noteScopeAllReplaces =>
+      'Replaces your current note for all classes.';
+
+  @override
+  String get noteOneOffTitle => 'Note for this class';
+
+  @override
+  String noteDeleteOneOffMessage(String subject, String type, String date) {
+    return 'The note for $subject ($type) on $date will be deleted. This can\'t be undone.';
+  }
+
+  @override
+  String get noteDiscardTitle => 'Discard changes?';
+
+  @override
+  String get noteDiscardMessage =>
+      'You have unsaved changes in this note. If you close the sheet, they\'ll be lost.';
+
+  @override
+  String get noteDiscardConfirm => 'Discard changes';
+
+  @override
+  String get noteKeepEditing => 'Keep editing';
+
+  @override
+  String get myNotesTitle => 'My notes';
+
+  @override
+  String get myNotesInPlan => 'In your schedule';
+
+  @override
+  String get myNotesOutsidePlan => 'Not in your schedule';
+
+  @override
+  String get myNotesFooter =>
+      'Notes are saved only on this phone. They\'ll be gone if you uninstall the app.';
+
+  @override
+  String get myNotesEmpty => 'You don\'t have any notes yet';
+
+  @override
+  String get templatesButton => 'Templates';
+
+  @override
+  String get templatesTitle => 'Plan templates';
+
+  @override
+  String get templatesIntro => 'Switch between your saved plans';
+
+  @override
+  String get templateRoleStudent => 'Student';
+
+  @override
+  String get templateRoleLecturer => 'Lecturer';
+
+  @override
+  String templateStudentName(String course, int year) {
+    return '$course · year $year';
+  }
+
+  @override
+  String get templateActive => 'Active';
+
+  @override
+  String get templateConfirm => 'Confirm';
+
+  @override
+  String get templateAdd => 'Add template';
+
+  @override
+  String get templateDelete => 'Delete template';
+
+  @override
+  String get templateDeleteTitle => 'Delete template?';
+
+  @override
+  String templateDeleteMessage(String name) {
+    return '“$name” will be removed from the list. You can always add this plan again.';
+  }
 }

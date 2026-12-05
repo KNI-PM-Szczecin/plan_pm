@@ -25,8 +25,15 @@ enum AppButtonVariant {
   /// Szare tło, tekst w akcencie — akcja w treści (np. „Spróbuj ponownie").
   secondary,
 
-  /// Sam tekst w akcencie, bez tła (np. „Pomiń" pod przyciskiem w okienku).
+  /// Sam tekst w akcencie, bez tła.
   plain,
+
+  /// Akcja niszcząca (usuń, odrzuć zmiany) — pełny czerwony, biały tekst.
+  destructive,
+
+  /// Sam czerwony tekst, bez tła — akcja niszcząca na dole arkusza
+  /// (np. „Usuń notatkę").
+  plainDestructive,
 }
 
 enum AppButtonSize {
@@ -71,10 +78,14 @@ class AppButton extends StatelessWidget {
 
   bool get _enabled => onPressed != null && !isLoading;
 
+  bool get _isPlain =>
+      variant == AppButtonVariant.plain ||
+      variant == AppButtonVariant.plainDestructive;
+
   (Color background, Color foreground) _colors() {
     final accent = AppColor.primary;
     if (!_enabled && !isLoading) {
-      return variant == AppButtonVariant.plain
+      return _isPlain
           ? (Colors.transparent, AppColor.labelTertiary)
           : (AppColor.fillTertiary, AppColor.labelTertiary);
     }
@@ -84,13 +95,18 @@ class AppButton extends StatelessWidget {
       AppButtonVariant.gray => (AppColor.fillTertiary, AppColor.onBackground),
       AppButtonVariant.secondary => (AppColor.fillTertiary, accent),
       AppButtonVariant.plain => (Colors.transparent, accent),
+      AppButtonVariant.destructive => (AppColor.systemRed, Colors.white),
+      AppButtonVariant.plainDestructive => (
+        Colors.transparent,
+        AppColor.systemRedText,
+      ),
     };
   }
 
   TextStyle _textStyle() {
     if (size == AppButtonSize.small) return AppTextStyle.subheadlineEmphasized;
     // Przycisk tekstowy w okienku jest lżejszy od głównego (body vs headline).
-    return variant == AppButtonVariant.plain
+    return _isPlain
         ? AppTextStyle.body
         : AppTextStyle.headline;
   }
@@ -148,7 +164,7 @@ class AppButton extends StatelessWidget {
           // a nie być ucinany.
           constraints: BoxConstraints(
             minHeight: isLarge
-                ? (variant == AppButtonVariant.plain ? 44 : 50)
+                ? (_isPlain ? 44 : 50)
                 : 34,
           ),
           padding: EdgeInsets.symmetric(
