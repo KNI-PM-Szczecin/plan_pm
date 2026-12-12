@@ -37,6 +37,7 @@ Sidebar _sidebar() => Sidebar(
   onStudentIdTap: () {},
   onNotesTap: () {},
   onVirtualUniversityTap: () {},
+  onAcademicYearTap: () {},
   onFeedbackTap: () {},
   onSettingsTap: () {},
   onWhatsNewTap: () {},

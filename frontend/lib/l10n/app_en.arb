@@ -91,6 +91,7 @@
   "pePageTitle": "PE Enrollment",
   "studentIdPageTitle": "Student ID Card",
   "virtualUniversityPageTitle": "Virtual University",
+  "academicYearPageTitle": "Academic Calendar",
   "degreeLevelLabel": "Degree Level",
   "degreeLevelEngineering": "Engineer",
   "degreeLevelMasters": "Master",

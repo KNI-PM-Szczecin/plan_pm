@@ -293,6 +293,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get virtualUniversityPageTitle => 'Віртуальний університет';
 
   @override
+  String get academicYearPageTitle => 'Академічний календар';
+
+  @override
   String get degreeLevelLabel => 'Ступінь навчання';
 
   @override

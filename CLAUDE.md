@@ -244,6 +244,17 @@ wyboru** — dane są w prefs, pull-to-refresh dociągnie plan.
 `PlatformException` z `launchUrl` (zwraca `false`), a `openExternalLinkOrNotify`
 pokazuje snackbar. Nie wołać `launchUrl` bezpośrednio w ekranach.
 
+**„Kalendarz akademicki" w menu bocznym** (`ExternalLinks.academicYear`,
+12.2026): otwiera `pm.szczecin.pl/pl/studenci/plany-zajec/org` — stałe
+przekierowanie uczelni na listę „Organizacja roku akademickiego" w intranecie
+(SharePoint, **logowanie kontem uczelni**), bieżący rok zawsze na górze.
+Nie linkować do pliku: nazwa zmienia się co roku (`kalendarz 2025-2026.xls`,
+`kalendarz screen.pdf`) i bez sesji jest przekierowanie na logowanie, więc
+backend go nie pobierze. Publiczna jest tylko wersja angielska
+(`/en/students/timetables/` → PDF, też bez stałej nazwy) — świadomie pominięta.
+Etykieta jest krótka, bo pełna nazwa łamie wiersz na dwie linie. Test:
+`test/sidebar_test.dart`.
+
 ### UI — wzorce
 
 **Górne paski (`app_bar.dart`) — „scroll edge":** `CustomAppBar` (podstrony) i

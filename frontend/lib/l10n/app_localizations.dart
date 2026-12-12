@@ -604,6 +604,12 @@ abstract class AppLocalizations {
   /// **'Wirtualna uczelnia'**
   String get virtualUniversityPageTitle;
 
+  /// sidebar.dart - Shortcut to the university's academic year organisation (calendar); opens the intranet, which requires a university login. Kept short so the row stays on one line; the full name "Organizacja roku akademickiego" wraps.
+  ///
+  /// In pl, this message translates to:
+  /// **'Kalendarz akademicki'**
+  String get academicYearPageTitle;
+
   /// input_page.dart - Label for the degree level selector.
   ///
   /// In pl, this message translates to:

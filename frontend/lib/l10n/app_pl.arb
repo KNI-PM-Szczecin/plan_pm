@@ -339,6 +339,10 @@
   "pePageTitle": "Zapisy na WF",
   "studentIdPageTitle": "Legitymacja studencka",
   "virtualUniversityPageTitle": "Wirtualna uczelnia",
+  "academicYearPageTitle": "Kalendarz akademicki",
+  "@academicYearPageTitle": {
+    "description": "sidebar.dart - Shortcut to the university's academic year organisation (calendar); opens the intranet, which requires a university login. Kept short so the row stays on one line; the full name \"Organizacja roku akademickiego\" wraps."
+  },
   "degreeLevelLabel": "Stopień studiów",
   "@degreeLevelLabel": {
     "description": "input_page.dart - Label for the degree level selector."

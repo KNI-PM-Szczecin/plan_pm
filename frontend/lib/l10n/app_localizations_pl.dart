@@ -291,6 +291,9 @@ class AppLocalizationsPl extends AppLocalizations {
   String get virtualUniversityPageTitle => 'Wirtualna uczelnia';
 
   @override
+  String get academicYearPageTitle => 'Kalendarz akademicki';
+
+  @override
   String get degreeLevelLabel => 'Stopień studiów';
 
   @override

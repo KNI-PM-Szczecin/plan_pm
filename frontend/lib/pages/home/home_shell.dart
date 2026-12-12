@@ -378,6 +378,8 @@ class _MyHomePageState extends State<MyHomePage>
                       },
                       onVirtualUniversityTap: () =>
                           _openExternal(ExternalLinks.virtualUniversity),
+                      onAcademicYearTap: () =>
+                          _openExternal(ExternalLinks.academicYear),
                       // Dubel z Ustawień — celowo, żeby nie trzeba było go szukać.
                       onFeedbackTap: () =>
                           _openExternal(ExternalLinks.feedbackForm),
