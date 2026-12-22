@@ -74,7 +74,7 @@ jest przypięty i zmienia się tylko commitem.
 | Element | Gdzie | Wartość |
 |---------|-------|---------|
 | Flutter | `FLUTTER_VERSION` w `Jenkinsfile.deploy` | `3.44.4` — job sam klonuje SDK do `~/.jenkins-toolchains/flutter-<wersja>` |
-| fastlane | `frontend/{ios,android}/Gemfile` | `2.237.0` |
+| fastlane | `frontend/{ios,android}/Gemfile` | `2.240.1` (z 2.237.0 w 12.2026: rubyzip ≥ 3.4 i addressable 2.10 — alerty Dependabota) |
 | Xcode | `xcode-select` **oraz** `DEVELOPER_DIR` w etapie iOS | `/Applications/Xcode.app/Contents/Developer` |
 | Zależności Darta | `frontend/pubspec.lock` | commitowany |
 | Zależności Ruby | `frontend/{ios,android}/Gemfile.lock` | commitowane |

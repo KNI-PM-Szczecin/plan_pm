@@ -254,6 +254,32 @@ PY
                 }
             }
         }
+
+        stage('Lecturer plan links') {
+            steps {
+                dir('backend') {
+                    // Fills teachers."personId", so the footer under a lecturer's
+                    // schedule opens their page on the university site. Never
+                    // clears anything; without an id the app just links the home
+                    // page. A failure must not cost the day's data — UNSTABLE, and
+                    // post{failure} does not fire, so this stage is quiet on Discord.
+                    script {
+                        env.STEP_REPORTED_ITSELF = 'false'
+                    }
+                    catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE') {
+                        withCredentials(supabaseBindings()) {
+                            script {
+                                def dryRun = params.DRY_RUN ? '--dry-run' : ''
+                                sh """
+                                    set -eu
+                                    "\$PY" -m lecturer_links.lecturer_links ${dryRun}
+                                """
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     post {

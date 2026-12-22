@@ -68,3 +68,9 @@ configurations.all {
     resolutionStrategy.force("androidx.glance:glance-appwidget:1.2.0")
     exclude(group = "androidx.compose.remote", module = "remote-creation-android")
 }
+
+// Testy JVM czystej logiki widżetu (WidgetTitleTest):
+// ./gradlew :app:testDebugUnitTest --tests '*WidgetTitleTest'
+dependencies {
+    testImplementation("junit:junit:4.13.2")
+}

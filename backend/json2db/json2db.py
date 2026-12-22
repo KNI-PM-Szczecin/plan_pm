@@ -117,33 +117,128 @@ class json2db:
         self.admin_db.table("building").delete().neq("id", "00000000-0000-0000-0000-000000000000").execute()
 
     def clear_upcoming_classes(self):
-        """Replace today's/future schedule while retaining past classes and their links."""
+        """Replace today's/future schedule while retaining past classes and their links.
+
+        Plans the scrapper could not download keep their current classes: they are
+        missing from the input, not cancelled by the university.
+        """
         cutoff = datetime.datetime.now(WARSAW_TZ).strftime("%Y-%m-%dT00:00:00")
-        classes = _fetch_all(
-            self.admin_db.table("classes").select("id")
-            .gte("startTime", cutoff).order("id")
-        )
+        kept_programs = self._failed_program_ids()
+        classes = [
+            row for row in _fetch_all(
+                self.admin_db.table("classes").select("id, program")
+                .gte("startTime", cutoff).order("id")
+            )
+            if row["program"] not in kept_programs
+        ]
         # Delete links explicitly: do not depend on an ON DELETE CASCADE policy.
         for offset in range(0, len(classes), 100):
             ids = [row["id"] for row in classes[offset:offset + 100]]
             self.admin_db.table("teachersclasses").delete().in_("classes", ids).execute()
             self.admin_db.table("classes").delete().in_("id", ids).execute()
         self.log(f"Usunięto {len(classes)} zajęć od {cutoff}; historia pozostaje.")
-        
-        
+
+    def _failed_program_ids(self):
+        """Ids of programs whose plan could not be downloaded, by flowId or by name."""
+        failed = self.data.get("failed_programs", [])
+        if not failed:
+            return set()
+        flow_ids = {plan["flow_id"] for plan in failed}
+        # Same columns as the unique index on programs.
+        keys = {
+            (p["name"], p["academic_year"], p["language"], p["program_type"], p["degree_level"])
+            for p in failed if "name" in p
+        }
+        kept = [
+            p for p in _fetch_all(
+                self.admin_db.table("programs")
+                .select("id, name, academicYear, language, programType, degreeLevel, flowId").order("id")
+            )
+            if p["flowId"] in flow_ids
+            or (p["name"], p["academicYear"], p["language"], p["programType"], p["degreeLevel"]) in keys
+        ]
+        self.log(f"Niepobrane plany: {len(failed)}. Zachowuję zajęcia programów: {[p['name'] for p in kept]}")
+        return {p["id"] for p in kept}
+
     def load_teachers(self):
+        """Upserts lecturers, one row per person.
+
+        A person is recognised by the university's own id (`personId`, taken from
+        the link to their page), so a promotion or a corrected name updates their
+        row instead of adding a second one that splits the plan in two. The row id
+        never changes: the app stores it as the lecturer's choice.
+
+        Only the current title is kept. The university does the same — classes from
+        October already show a title granted in December.
+        """
         self.log("Loading teachers.")
-        query = []
+        # One entry per (fullName, title): that is the table's unique key.
+        incoming = {}
         for teacher in self.data["teachers"]:
-            query.append({
-                "fullName": teacher["fullName"],
-                "title": teacher["title"]
-            })
-        
-        _ = self.db.table("teachers").upsert(query, on_conflict="fullName, title").execute()
-        self.log(f"Wpisano {len(query)} prowadzących do bazy.")
-        return len(query)
-    
+            key = (teacher["fullName"], teacher["title"])
+            person_id = teacher.get("person_id")
+            incoming[key] = max(incoming.get(key) or 0, person_id or 0) or None
+
+        existing = _fetch_all(self.db.table("teachers").select("id, fullName, title, personId").order("id"))
+        rows = self._match_teachers(incoming, existing)
+
+        known, new = [], []
+        for (full_name, title), person_id in incoming.items():
+            row = rows.get((full_name, title))
+            record = {"fullName": full_name, "title": title, "personId": person_id}
+            if row is None:
+                new.append(record)
+                continue
+            record["id"] = row["id"]
+            record["personId"] = person_id or row["personId"]
+            if (row["fullName"], row["title"]) != (full_name, title):
+                self.log(f"Zmiana danych prowadzącego: {row['title']} {row['fullName']} → {title} {full_name}")
+            known.append(record)
+        # Separate batches: a bulk upsert takes the union of keys and would send
+        # a NULL id for the new rows.
+        if known:
+            self.db.table("teachers").upsert(known, on_conflict="id").execute()
+        if new:
+            self.db.table("teachers").upsert(new, on_conflict="fullName, title").execute()
+        self.log(f"Wpisano {len(incoming)} prowadzących do bazy.")
+        return len(incoming)
+
+    @staticmethod
+    def _match_teachers(incoming, existing):
+        """Maps (fullName, title) → the existing row of that person.
+
+        Tried in order, each row used at most once:
+        1. the same name and title — first, so that a rename can never collide
+           with a row that already has them (the unique key would fail the load
+           after the upcoming classes were cleared);
+        2. the same personId, if the names share a word — a reused id must not
+           hand one lecturer's row to someone else;
+        3. the same name, when only one person has it on both sides and one side
+           has no personId to compare.
+        """
+        by_key = {(row["fullName"], row["title"]): row for row in existing}
+        matched = {key: by_key[key] for key in incoming if key in by_key}
+        used = {row["id"] for row in matched.values()}
+        names = [full_name for full_name, _ in incoming]
+
+        def same_person(row, full_name, person_id):
+            if person_id and row["personId"]:
+                return row["personId"] == person_id and set(row["fullName"].split()) & set(full_name.split())
+            return (
+                row["fullName"] == full_name
+                and names.count(full_name) == 1
+                and sum(other["fullName"] == full_name for other in existing) == 1
+            )
+
+        for key, person_id in incoming.items():
+            if key in matched:
+                continue
+            row = next((r for r in existing if r["id"] not in used and same_person(r, key[0], person_id)), None)
+            if row:
+                matched[key] = row
+                used.add(row["id"])
+        return matched
+
     def load_buildings(self):
         self.log("Loading buildings.")
         query = []
@@ -218,7 +313,7 @@ class json2db:
             else:
                 final_year = current_academic_start_year - programs_year + 1
             
-            query.append({
+            row = {
                 "name": program["name"],
                 "programType": program["program_type"],
                 "degreeLevel": program["degree_level"],
@@ -226,8 +321,21 @@ class json2db:
                 "academicYear": program["academic_year"],
                 "courseLength": float(program["course_length"]),
                 "year": final_year
-            })
-        _ = self.db.table("programs").upsert(query, on_conflict="name, programType, degreeLevel, language, academicYear").execute()
+            }
+            # Id planu na plany.am.szczecin.pl — link do oficjalnego planu w
+            # aplikacji. Tylko gdy parser go podał (stary parser.json nie ma).
+            if program.get("flow_id") is not None:
+                row["flowId"] = program["flow_id"]
+            query.append(row)
+        # Osobno wiersze z id i bez: zbiorczy upsert wstawia brakujące kolumny
+        # jako NULL, więc wspólna paczka kasowałaby znane już id planu.
+        on_conflict = "name, programType, degreeLevel, language, academicYear"
+        for batch in (
+            [row for row in query if "flowId" in row],
+            [row for row in query if "flowId" not in row],
+        ):
+            if batch:
+                _ = self.db.table("programs").upsert(batch, on_conflict=on_conflict).execute()
         self.log(f"Wpisano {len(query)} toków do bazy.")
         return len(query)
         
@@ -307,7 +415,7 @@ class json2db:
 
         classes_data = _fetch_all(self.db.table("classes").select("id, subject, group, startTime, program"))
         programs_data = _fetch_all(self.db.table("programs").select("id, name, academicYear, language, programType, courseLength, degreeLevel"))
-        teachers_data = _fetch_all(self.db.table("teachers").select("id, fullName"))
+        teachers_data = _fetch_all(self.db.table("teachers").select("id, fullName, title").order("id"))
 
         classes_map = {
             (v["subject"], v["group"], v["startTime"], v["program"]): v["id"]
@@ -320,7 +428,9 @@ class json2db:
             for v in programs_data
         }
 
-        teachers_map = {v["fullName"]: v["id"] for v in teachers_data}
+        # By name AND title: the name alone picked a random row whenever a
+        # lecturer had two, leaving the other one with an empty plan.
+        teachers_map = {(v["fullName"], v["title"]): v["id"] for v in teachers_data}
 
         query = []
         added_links = set() 
@@ -348,8 +458,8 @@ class json2db:
                 continue
 
             for teacher_index in set(tc["teachers"]): 
-                teacher_fullname = self.data["teachers"][teacher_index]["fullName"]
-                teacher_id = teachers_map.get(teacher_fullname)
+                teacher = self.data["teachers"][teacher_index]
+                teacher_id = teachers_map.get((teacher["fullName"], teacher["title"]))
 
                 if teacher_id:
                     link_key = (teacher_id, found_class_id)
@@ -380,6 +490,12 @@ class json2db:
                     f"Refusing to clear the database: input contains only {class_count} "
                     f"classes (minimum: {MIN_CLASSES_TO_CLEAR}). Use force=True/--force "
                     "only after manually verifying the input."
+                )
+            failed = self.data.get("failed_programs", [])
+            if self.clear and failed:
+                raise ValueError(
+                    f"Refusing to clear the database: {len(failed)} plans could not be "
+                    "downloaded and would lose all their classes. Use --refresh-upcoming."
                 )
 
         start_time = time.time()

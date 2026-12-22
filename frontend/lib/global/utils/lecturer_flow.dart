@@ -58,6 +58,8 @@ Future<void> applyLecturerSelection(
 
   await AppModeManager.setMode(AppMode.lecturer);
   sevenDayModeNotifier.value = true;
+  // Zmiana w Ustawieniach (rola, wykładowca) nadpisuje aktywny szablon.
+  await planTemplatesNotifier.captureActivePlan();
 
   try {
     await DatabaseService.instance.clearLectures();

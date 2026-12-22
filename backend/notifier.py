@@ -63,7 +63,18 @@ def pipeline_stats_text() -> str:
         ("🧩 Sparsowane zajęcia", parsed),
         ("💾 Zapisane do bazy", to_db),
     ]
-    return "\n".join(f"{label}: **{val}**" for label, val in rows if val is not None)
+    lines = [f"{label}: **{val}**" for label, val in rows if val is not None]
+
+    # Plans that could not be downloaded, lecturers without a link or with a
+    # name that looks like two people. Nobody reads the logs of a green build.
+    try:
+        warnings = json.loads((OUTPUT_DIR / "parser.json").read_text(encoding="utf-8")).get("warnings", [])
+    except (OSError, ValueError):
+        warnings = []
+    if warnings:
+        lines.append(f"⚠️ Do sprawdzenia: **{len(warnings)}**")
+        lines += [f"• {warning[:150]}" for warning in warnings[:3]]
+    return "\n".join(lines)
 
 
 def _app_version() -> str:

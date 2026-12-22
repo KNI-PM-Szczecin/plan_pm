@@ -1,12 +1,18 @@
-// Wybór roli przy onboardingu — lista Student / Wykładowca i przycisk „Dalej".
-// Ścieżka studenta: ustawia tryb → [InputPage].
-// Ścieżka wykładowcy: pobiera listę → [LecturerSelectionPage] → [applyLecturerSelection].
+// Wybór roli — lista Student / Wykładowca i przycisk „Dalej". Pierwszy krok
+// onboardingu i dodawania szablonu planu ([PlanFlowTarget]); edycja szablonu
+// go pomija (rola szablonu jest znana).
+// Ścieżka studenta: (onboarding: ustawia tryb) → [InputPage].
+// Ścieżka wykładowcy: pobiera listę → [LecturerSelectionPage] →
+// [applyLecturerSelection] albo [finishTemplateFlow].
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:plan_pm/api/models/lecturer_item.dart';
 import 'package:plan_pm/global/models/app_mode.dart';
 import 'package:plan_pm/global/notifiers/notifiers.dart';
+import 'package:plan_pm/global/models/plan_template.dart';
 import 'package:plan_pm/global/utils/lecturer_flow.dart';
+import 'package:plan_pm/global/utils/plan_template_flow.dart';
+import 'package:plan_pm/global/widgets/app_bar.dart';
 import 'package:plan_pm/global/theme/colors.dart';
 import 'package:plan_pm/global/widgets/app_button.dart';
 import 'package:plan_pm/global/widgets/app_grouped_section.dart';
@@ -19,8 +25,50 @@ import 'package:plan_pm/l10n/app_localizations.dart';
 import 'package:plan_pm/pages/lecturer/lecturer_selection_page.dart';
 import 'package:plan_pm/pages/welcome/input_page.dart';
 
+/// Wybór wykładowcy dla [target]: z ekranu roli i prosto z „Edytuj"
+/// szablonu wykładowcy (edycja nie pyta o rolę — tę zmienia się nowym
+/// szablonem).
+void pushLecturerSelection(
+  BuildContext context,
+  PlanFlowTarget target,
+  List<LecturerItem> lecturers,
+) {
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => LecturerSelectionPage(
+        lecturers: lecturers,
+        initialSelectionId: switch (target) {
+          TemplateTarget(:final editing?) => editing.lecturer?.id,
+          _ => null,
+        },
+        onContinue: (selected) => switch (target) {
+          ActivePlanTarget() => applyLecturerSelection(context, selected),
+          TemplateTarget() => finishTemplateFlow(
+            context,
+            target,
+            PlanTemplate.lecturer(
+              id: '',
+              plan: LecturerPlan(
+                id: selected.id,
+                name: selected.name,
+                title: selected.title,
+              ),
+            ),
+          ),
+        },
+      ),
+    ),
+  );
+}
+
 class RoleSelectionPage extends StatefulWidget {
-  const RoleSelectionPage({super.key});
+  const RoleSelectionPage({
+    super.key,
+    this.target = const ActivePlanTarget(),
+  });
+
+  final PlanFlowTarget target;
 
   @override
   State<RoleSelectionPage> createState() => _RoleSelectionPageState();
@@ -39,13 +87,18 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> {
       mode == AppMode.student ? AppColor.systemBlue : AppColor.systemIndigo;
 
   Future<void> _continue() async {
+    final target = widget.target;
     if (_selected == AppMode.student) {
-      await AppModeManager.setMode(AppMode.student);
-      sevenDayModeNotifier.value = false;
+      // Szablon nie zmienia trybu — ustawienia planu dostaje dopiero
+      // gotowy szablon ([finishTemplateFlow]).
+      if (target is ActivePlanTarget) {
+        await AppModeManager.setMode(AppMode.student);
+        sevenDayModeNotifier.value = false;
+      }
       if (!mounted) return;
       Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => const InputPage()),
+        MaterialPageRoute(builder: (_) => InputPage(target: target)),
       );
       return;
     }
@@ -59,16 +112,7 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> {
       if (mounted) setState(() => _loading = false);
     }
     if (lecturers == null || !mounted) return;
-    final loaded = lecturers;
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => LecturerSelectionPage(
-          lecturers: loaded,
-          onContinue: (selected) => applyLecturerSelection(context, selected),
-        ),
-      ),
-    );
+    pushLecturerSelection(context, target, lecturers);
   }
 
   Widget _roleRow(AppMode mode, String title, String subtitle) {
@@ -93,6 +137,11 @@ class _RoleSelectionPageState extends State<RoleSelectionPage> {
 
     return Scaffold(
       backgroundColor: AppColor.groupedBackground,
+      // W onboardingu nie ma dokąd wracać; w przepływie szablonu wstecz
+      // przerywa go bez zmian.
+      appBar: widget.target is TemplateTarget
+          ? CustomAppBar(backgroundColor: AppColor.groupedBackground)
+          : null,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),

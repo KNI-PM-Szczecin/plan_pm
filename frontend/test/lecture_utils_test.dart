@@ -79,11 +79,11 @@ void main() {
     });
 
     test('formats hours and minutes', () {
-      expect(formatDuration('90 min', l10n), '1h 30min');
+      expect(formatDuration('90 min', l10n), '1 h 30 min');
     });
 
     test('trims supported minute input', () {
-      expect(formatDuration(' 75 min ', l10n), '1h 15min');
+      expect(formatDuration(' 75 min ', l10n), '1 h 15 min');
     });
 
     test('returns raw value for unsupported format', () {
@@ -114,6 +114,24 @@ void main() {
     test('ignores empty pieces', () {
       expect(longToShort('L01,, L02/ABC'), 'L01, L02');
       expect(longToShort(''), '');
+    });
+  });
+
+  group('normalizeRemark', () {
+    test('null, pusty tekst i same spacje to brak uwagi', () {
+      expect(normalizeRemark(null), isNull);
+      expect(normalizeRemark(''), isNull);
+      expect(normalizeRemark('   \n '), isNull);
+    });
+
+    test('„Brak" z planu uczelni to brak uwagi', () {
+      expect(normalizeRemark('Brak'), isNull);
+      expect(normalizeRemark(' brak '), isNull);
+      expect(normalizeRemark('obieralny'), 'obieralny');
+    });
+
+    test('uwaga jest przycięta', () {
+      expect(normalizeRemark('  Zajęcia w sali 214 '), 'Zajęcia w sali 214');
     });
   });
 }

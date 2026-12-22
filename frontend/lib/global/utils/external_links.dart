@@ -9,6 +9,15 @@ abstract final class ExternalLinks {
   static const physicalEducation = 'https://wf-zajecia.am.szczecin.pl/login';
   static const studentId = 'https://mlegitymacja.am.szczecin.pl';
   static const virtualUniversity = 'https://wu.pm.szczecin.pl';
+
+  /// Organizacja roku akademickiego (kalendarz, podział na grupy). Stały adres
+  /// ze strony uczelni — przekierowuje na listę w intranecie (SharePoint),
+  /// która wymaga logowania kontem uczelni i zawsze ma bieżący rok na górze.
+  /// Nie linkować wprost do pliku: co roku nazywa się inaczej
+  /// (`kalendarz 2025-2026.xls`, `kalendarz screen.pdf`). Publiczna jest tylko
+  /// wersja angielska (`/en/students/timetables/`), też bez stałej nazwy.
+  static const academicYear =
+      'https://pm.szczecin.pl/pl/studenci/plany-zajec/org';
   static const feedbackForm = 'https://forms.gle/E8sLgZ1X49kaX5jA6';
 }
 

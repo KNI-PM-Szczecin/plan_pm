@@ -14,7 +14,8 @@ class NewsPage extends StatelessWidget {
             kBottomNavigationBarHeight + MediaQuery.of(context).padding.bottom,
       ),
       child: const Padding(
-        padding: EdgeInsets.fromLTRB(16, 8, 16, 16),
+        // 12 pt pod paskiem tytułu (makieta 8a).
+        padding: EdgeInsets.fromLTRB(16, 12, 16, 16),
         child: NewsBuilder(),
       ),
     );
