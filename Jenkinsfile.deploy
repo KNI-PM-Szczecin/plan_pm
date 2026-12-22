@@ -464,8 +464,12 @@ PY
                                 # it writes its own copy into TMPDIR for
                                 # -authenticationKeyPath and passes the same text
                                 # to app_store_connect_api_key.
+                                # Jenkins runs `sh` with -x, and masking covers a file credential's
+                                # path, not its contents: traced, this line prints the whole key.
+                                { set +x; } 2>/dev/null
                                 APP_STORE_PRIVATE_KEY="$(cat "$APP_STORE_KEY_FILE")"
                                 export APP_STORE_PRIVATE_KEY
+                                set -x
 
                                 # Read by the lane, which archives and signs as
                                 # usual and then stops short of TestFlight.
@@ -518,8 +522,12 @@ PY
                                 chmod 600 upload-keystore.jks
 
                                 # upload_to_play_store takes the JSON as a string.
+                                # Jenkins runs `sh` with -x, and masking covers a file credential's
+                                # path, not its contents: traced, this line prints the whole key.
+                                { set +x; } 2>/dev/null
                                 PLAY_STORE_JSON_KEY="$(cat "$PLAY_STORE_JSON_KEY_FILE")"
                                 export PLAY_STORE_JSON_KEY
+                                set -x
 
                                 # Read by the lane, which builds and signs the
                                 # bundle as usual and then stops short of Play.
@@ -559,8 +567,12 @@ PY
                             sh '''
                                 set -eu
                                 command -v gh >/dev/null 2>&1 || { echo "Install GitHub CLI: brew install gh" >&2; exit 1; }
+                                # Jenkins runs `sh` with -x, and masking covers a file credential's
+                                # path, not its contents: traced, this line prints the whole key.
+                                { set +x; } 2>/dev/null
                                 PLAY_STORE_JSON_KEY="$(cat "$PLAY_STORE_JSON_KEY_FILE")"
                                 export PLAY_STORE_JSON_KEY
+                                set -x
                                 bundle config set --local path 'vendor/bundle'
                                 bundle install --quiet
                                 bundle exec fastlane android github
