@@ -1,3 +1,27 @@
+## 1.5.0
+
+### pl-PL
+
+- Notatki do zajęć: do całego przedmiotu albo tylko do jednego terminu
+- Szablony planów: zapisz kilka planów i przełączaj się między nimi, także bez internetu
+- Uwagi uczelni widoczne na karcie zajęć
+- Link pod planem otwiera Twój plan na stronie uczelni
+- Kalendarz akademicki w menu bocznym
+- Tapnięcie „Zajęcia” wraca do dzisiejszego dnia
+- Szybki start bez internetu
+- Poprawki dużej czcionki, widżetu i tłumaczeń
+
+### en-US
+
+- Class notes: for a whole subject or just one class
+- Schedule templates: save several schedules and switch between them, even offline
+- University remarks shown on the class card
+- The link under the schedule opens your own schedule on the university website
+- Academic calendar in the side menu
+- Tapping "Classes" jumps back to today
+- Fast start without internet
+- Fixes for large text, the widget and translations
+
 ## 1.4.0
 
 ### pl-PL
