@@ -66,7 +66,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get groupSelectionIntro =>
-      'Select the groups you belong to — the schedule will show only your classes. Without a selection you will see the whole programme.';
+      'Select the groups you belong to — the schedule will show only your classes. Without a selection you will see the whole program.';
 
   @override
   String get groupLoading => 'Loading groups...';
@@ -85,8 +85,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       lecturesLength,
       locale: localeName,
-      other: '$lecturesLength lectures',
-      one: '1 lecture',
+      other: '$lecturesLength classes',
+      one: '1 class',
     );
     return '$_temp0';
   }
@@ -155,10 +155,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get studyModeLabel => 'Study Mode';
 
   @override
-  String get groupTypeAuditorium => 'Auditorium';
+  String get groupTypeAuditorium => 'Lectures';
 
   @override
-  String get groupTypeClasses => 'Classes';
+  String get groupTypeClasses => 'Tutorials';
 
   @override
   String get groupTypeLabs => 'Laboratories';
@@ -202,7 +202,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get debugHeader => 'Debug';
 
   @override
-  String get professorLabel => 'Professor';
+  String get professorLabel => 'Lecturer';
 
   @override
   String get groupLabel => 'Group';
@@ -250,7 +250,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get professorNaN => 'No professor';
+  String get professorNaN => 'No lecturer';
 
   @override
   String get roomNaN => 'No room';
@@ -272,11 +272,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'The university structure is empty. Are you connected to the internet?';
 
   @override
-  String get noSpecialisationOption => 'No specialisation';
+  String get noSpecialisationOption => 'No specialization';
 
   @override
   String get noSpecialisationForField =>
-      'No specialisation available for this field';
+      'No specialization available for this field';
 
   @override
   String get pePageTitle => 'PE Enrollment';
@@ -317,7 +317,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noGroupsAvailableDescription =>
-      'No schedule has been published for these settings. From the second year onwards classes are usually filed under a specialisation — check whether you picked the right one. You can also continue without groups and see the whole year\'s schedule.';
+      'No schedule has been published for these settings. From the second year onwards classes are usually filed under a specialization — check whether you picked the right one. You can also continue without groups and see the whole year\'s schedule.';
 
   @override
   String noGroupsAvailableSettings(String settings) {
@@ -391,7 +391,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get eventStyleMonochrome => 'Monochrome';
 
   @override
-  String get aboutApp => 'About application';
+  String get aboutApp => 'About the app';
 
   @override
   String get version => 'Version';
@@ -415,7 +415,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themeHeader => 'Theme';
 
   @override
-  String get githubRepo => 'Open repository on Github';
+  String get githubRepo => 'Open repository on GitHub';
 
   @override
   String get couldNotOpenRepo => 'Could not open repository';
@@ -623,10 +623,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get classTypeAuditorium => 'Auditorium';
+  String get classTypeAuditorium => 'Lecture';
 
   @override
-  String get classTypeClasses => 'Classes';
+  String get classTypeClasses => 'Tutorial';
 
   @override
   String get classTypeLabs => 'Laboratory';
@@ -686,17 +686,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String noteScopeOneOffHint(String date) {
-    return 'Shows only on the class on $date.';
+    return 'Shown only for this class: $date.';
   }
 
   @override
   String noteScopeAllHint(String type) {
-    return 'Shows on every class of this subject ($type).';
+    return 'Shown for every class of this subject ($type).';
   }
 
   @override
   String get noteScopeOneOffOverrides =>
-      'On this class it replaces your note for all classes.';
+      'For this class, it replaces your note for all classes.';
 
   @override
   String get noteScopeAllReplaces =>
@@ -743,10 +743,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get templatesButton => 'Templates';
 
   @override
-  String get templatesTitle => 'Plan templates';
+  String get templatesTitle => 'Schedule templates';
 
   @override
-  String get templatesIntro => 'Switch between your saved plans';
+  String get templatesIntro => 'Switch between your saved schedules';
 
   @override
   String get templateRoleStudent => 'Student';
@@ -776,6 +776,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String templateDeleteMessage(String name) {
-    return '“$name” will be removed from the list. You can always add this plan again.';
+    return '“$name” will be removed from the list. You can always add this schedule again.';
   }
 }

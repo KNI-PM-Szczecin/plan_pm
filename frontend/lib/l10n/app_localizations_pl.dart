@@ -34,7 +34,7 @@ class AppLocalizationsPl extends AppLocalizations {
   String get specialisationLabel => 'Specjalizacja';
 
   @override
-  String get specialisationHintText => 'Wybierz specjalizacje';
+  String get specialisationHintText => 'Wybierz specjalizację';
 
   @override
   String get typeLabel => 'Tryb studiów';
@@ -420,7 +420,7 @@ class AppLocalizationsPl extends AppLocalizations {
   String get themeHeader => 'Motyw';
 
   @override
-  String get githubRepo => 'Otwórz repozytorium na Github';
+  String get githubRepo => 'Otwórz repozytorium na GitHubie';
 
   @override
   String get couldNotOpenRepo => 'Nie udało się otworzyć repozytorium';

@@ -151,7 +151,7 @@ abstract class AppLocalizations {
   /// input_page.dart - Placeholder text for the specialization selection.
   ///
   /// In pl, this message translates to:
-  /// **'Wybierz specjalizacje'**
+  /// **'Wybierz specjalizację'**
   String get specialisationHintText;
 
   /// input_page.dart - Label for the Study Mode selection section.
@@ -853,7 +853,7 @@ abstract class AppLocalizations {
   /// No description provided for @githubRepo.
   ///
   /// In pl, this message translates to:
-  /// **'Otwórz repozytorium na Github'**
+  /// **'Otwórz repozytorium na GitHubie'**
   String get githubRepo;
 
   /// No description provided for @couldNotOpenRepo.

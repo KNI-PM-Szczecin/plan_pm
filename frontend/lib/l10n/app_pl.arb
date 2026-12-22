@@ -32,7 +32,7 @@
   "@specialisationLabel": {
     "description": "input_page.dart - Label for the 'Specialization' selection field."
   },
-  "specialisationHintText": "Wybierz specjalizacje",
+  "specialisationHintText": "Wybierz specjalizację",
   "@specialisationHintText": {
     "description": "input_page.dart - Placeholder text for the specialization selection."
   },
@@ -466,7 +466,7 @@
   "@themeHeader": {
     "description": "appearance_page.dart - Header of the theme picker section."
   },
-  "githubRepo": "Otwórz repozytorium na Github",
+  "githubRepo": "Otwórz repozytorium na GitHubie",
   "couldNotOpenRepo": "Nie udało się otworzyć repozytorium",
   "appDescription": "Przejrzysty i szybki plan zajęć z podglądem na żywo. Stworzony specjalnie dla studentów Politechniki Morskiej, aby ułatwić organizację i śledzenie codziennych wykładów.",
   "debugReturnToWelcome": "Powrót do Welcome Screen",

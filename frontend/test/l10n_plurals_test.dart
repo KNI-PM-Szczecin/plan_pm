@@ -19,7 +19,7 @@ void main() {
     expect(uk.lectureLength(5), '5 занять');
     expect(uk.lectureLength(22), '22 заняття');
     final en = lookupAppLocalizations(const Locale('en'));
-    expect(en.lectureLength(1), '1 lecture');
-    expect(en.lectureLength(20), '20 lectures');
+    expect(en.lectureLength(1), '1 class');
+    expect(en.lectureLength(20), '20 classes');
   });
 }

@@ -157,7 +157,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get studyModeLabel => 'Форма навчання';
 
   @override
-  String get groupTypeAuditorium => 'Аудиторія';
+  String get groupTypeAuditorium => 'Лекції';
 
   @override
   String get groupTypeClasses => 'Практичні заняття';
@@ -204,7 +204,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get debugHeader => 'Налагодження';
 
   @override
-  String get professorLabel => 'Професор';
+  String get professorLabel => 'Викладач';
 
   @override
   String get groupLabel => 'Група';
@@ -254,7 +254,7 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
-  String get professorNaN => 'Немає професора';
+  String get professorNaN => 'Немає викладача';
 
   @override
   String get roomNaN => 'Немає аудиторії';
@@ -372,7 +372,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get languageUkrainian => 'Українська';
 
   @override
-  String get languageHint => 'Оберіть мову програми';
+  String get languageHint => 'Оберіть мову застосунку';
 
   @override
   String get activeLanguageLabel => 'Активна мова: ';
@@ -396,7 +396,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get eventStyleMonochrome => 'Монохромний';
 
   @override
-  String get aboutApp => 'Про додаток';
+  String get aboutApp => 'Про застосунок';
 
   @override
   String get version => 'Версія';
@@ -409,7 +409,7 @@ class AppLocalizationsUk extends AppLocalizations {
       'Науковий гурток інформатики\nМорського університету в Щецині';
 
   @override
-  String get openSourceInfo => 'Цей додаток має відкритий вихідний код';
+  String get openSourceInfo => 'Цей застосунок має відкритий вихідний код';
 
   @override
   String get openSourceHeader => 'Відкритий код';
@@ -422,7 +422,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get themeHeader => 'Тема';
 
   @override
-  String get githubRepo => 'Відкрити репозиторій на Github';
+  String get githubRepo => 'Відкрити репозиторій на GitHub';
 
   @override
   String get couldNotOpenRepo => 'Не вдалося відкрити репозиторій';
@@ -497,7 +497,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get lecturerSelectionSubtitle =>
-      'Введіть ім\'я, прізвище або назву предмету';
+      'Введіть ім\'я, прізвище або назву предмета';
 
   @override
   String get lecturerSearchNoResults => 'Немає результатів';
@@ -567,7 +567,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get gdprCard3Body =>
-      'Користуючись додатком, ви підтверджуєте, що розумієте мету відображення цих даних та надаєте на це згоду.';
+      'Користуючись застосунком, ви підтверджуєте, що розумієте мету відображення цих даних та надаєте на це згоду.';
 
   @override
   String get gdprRevoke =>
@@ -629,7 +629,7 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
-  String get classTypeAuditorium => 'Аудиторія';
+  String get classTypeAuditorium => 'Лекція';
 
   @override
   String get classTypeClasses => 'Практичне заняття';
@@ -663,7 +663,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get noteEditorHint =>
-      'Напр. дата колоквіуму, що принести, аудиторія для консультацій';
+      'Наприклад, дата колоквіуму, що принести, аудиторія для консультацій';
 
   @override
   String get noteEditorFieldLabel => 'Текст нотатки';
