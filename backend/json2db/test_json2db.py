@@ -75,9 +75,9 @@ def test_refresh_retains_history_and_replaces_upcoming_without_duplicates(tmp_pa
     monkeypatch.setattr(module.datetime, "datetime", FixedDateTime)
     rows = {
         "classes": [
-            {"id": "past", "startTime": "2026-10-12T23:59:59"},
-            {"id": "today", "startTime": "2026-10-13T00:00:00"},
-            {"id": "cancelled", "startTime": "2026-10-14T09:00:00"},
+            {"id": "past", "program": "p", "startTime": "2026-10-12T23:59:59"},
+            {"id": "today", "program": "p", "startTime": "2026-10-13T00:00:00"},
+            {"id": "cancelled", "program": "p", "startTime": "2026-10-14T09:00:00"},
         ],
         "teachersclasses": [
             {"classes": "past", "teachers": "teacher"},
@@ -86,7 +86,7 @@ def test_refresh_retains_history_and_replaces_upcoming_without_duplicates(tmp_pa
         ],
     }
     for i in range(extra_future_classes):
-        rows["classes"].append({"id": f"future-{i}", "startTime": "2026-10-15T09:00:00"})
+        rows["classes"].append({"id": f"future-{i}", "program": "p", "startTime": "2026-10-15T09:00:00"})
         rows["teachersclasses"].append({"classes": f"future-{i}", "teachers": "teacher"})
 
     class Query:
@@ -131,10 +131,10 @@ def test_refresh_retains_history_and_replaces_upcoming_without_duplicates(tmp_pa
     db.admin_db = SimpleNamespace(table=Query)
     for _ in range(2):
         db.clear_upcoming_classes()
-        assert rows["classes"] == [{"id": "past", "startTime": "2026-10-12T23:59:59"}]
+        assert rows["classes"] == [{"id": "past", "program": "p", "startTime": "2026-10-12T23:59:59"}]
         assert rows["teachersclasses"] == [{"classes": "past", "teachers": "teacher"}]
         # Simulate the next import, including a changed teacher.
-        rows["classes"].append({"id": "new-today", "startTime": "2026-10-13T08:00:00"})
+        rows["classes"].append({"id": "new-today", "program": "p", "startTime": "2026-10-13T08:00:00"})
         rows["teachersclasses"].append({"classes": "new-today", "teachers": "new-teacher"})
     assert len(rows["classes"]) == 2
     assert len(rows["teachersclasses"]) == 2
@@ -397,3 +397,196 @@ def test_load_programs_never_sends_flow_id_as_null(tmp_path):
     assert [[r["name"] for r in b] for b in batches] == [["Informatyka"], ["Geoinformatyka"]]
     assert batches[0][0]["flowId"] == 478
     assert "flowId" not in batches[1][0]
+
+
+# --- Jeden wpis na prowadzącego mimo zmiany tytułu ---
+
+class _FakeDb:
+    """Tables in memory; upsert honours on_conflict like postgrest."""
+
+    def __init__(self, **tables):
+        self.rows = {name: [dict(r) for r in rows] for name, rows in tables.items()}
+
+    def table(self, name):
+        return _FakeQuery(self.rows.setdefault(name, []))
+
+
+class _FakeQuery:
+    def __init__(self, rows):
+        self.rows, self.slice, self.key = rows, slice(None), None
+        self.filters, self.deleting = [], False
+
+    def select(self, *_):
+        return self
+
+    def order(self, column):
+        self.key = column
+        return self
+
+    def range(self, start, end):
+        self.slice = slice(start, end + 1)
+        return self
+
+    def upsert(self, query, on_conflict):
+        columns = [c.strip() for c in on_conflict.split(",")]
+        assert len({tuple(sorted(new)) for new in query}) == 1, "missing keys become NULL"
+        for new in query:
+            old = next((r for r in self.rows if all(r.get(c) == new[c] for c in columns)), None)
+            if old is not None:
+                old.update(new)
+            else:
+                self.rows.append({"id": f"new-{len(self.rows)}", **new})
+        if "fullName" in query[0]:
+            keys = [(r["fullName"], r["title"]) for r in self.rows]
+            assert len(keys) == len(set(keys)), "unique index on teachers"
+        return self
+
+    def gte(self, column, value):
+        self.filters.append(lambda r: r[column] >= value)
+        return self
+
+    def in_(self, column, values):
+        self.filters.append(lambda r: r[column] in values)
+        return self
+
+    def delete(self):
+        self.deleting = True
+        return self
+
+    def execute(self):
+        rows = [r for r in self.rows if all(f(r) for f in self.filters)]
+        if self.deleting:
+            self.rows[:] = [r for r in self.rows if r not in rows]
+            return MagicMock(data=rows)
+        rows = sorted(rows, key=lambda r: r[self.key]) if self.key else rows
+        return MagicMock(data=[dict(r) for r in rows[self.slice]])
+
+
+def _teachers_db(tmp_path, teachers, existing):
+    """json2db with one class taught by all given (title, name, person_id)."""
+    path = tmp_path / "parser.json"
+    path.write_text(json.dumps({
+        "programs": [{
+            "name": "Nawigacja", "program_type": "S", "degree_level": "inż.",
+            "language": "POL", "academic_year": "2026/2027 zima", "course_length": "4.00",
+        }],
+        "subjects": ["Matematyka"],
+        "classes": [{"program": 0, "subject": 0, "group": "A01", "startTime": 1700000000}],
+        "teachers": [{"title": t, "fullName": n, "person_id": p} for t, n, p in teachers],
+        "teachersclasses": [{"class": 0, "teachers": list(range(len(teachers)))}],
+    }), encoding="utf-8")
+    db = json2db(input=str(path))
+    db.db = _FakeDb(
+        teachers=[{"id": i, "title": t, "fullName": n, "personId": p} for i, t, n, p in existing],
+        programs=[{
+            "id": "program", "name": "Nawigacja", "academicYear": "2026/2027 zima",
+            "language": "POL", "programType": "S", "courseLength": 4, "degreeLevel": "inż.",
+        }],
+        classes=[{
+            "id": "class", "subject": "Matematyka", "group": "A01",
+            "startTime": "2023-11-14T23:13:20", "program": "program",
+        }],
+    )
+    db.load_teachers()
+    db.load_teachers_classes()
+    return db.db.rows
+
+
+def test_promotion_updates_the_existing_row(tmp_path):
+    """Id zostaje (aplikacja trzyma je jako wybór wykładowcy), personId też."""
+    rows = _teachers_db(tmp_path, [("dr hab. inż.", "Tomasz Kogut", 614)],
+                        [("kogut", "dr inż.", "Tomasz Kogut", 614)])
+    assert rows["teachers"] == [
+        {"id": "kogut", "title": "dr hab. inż.", "fullName": "Tomasz Kogut", "personId": 614}
+    ]
+    assert [link["teachers"] for link in rows["teachersclasses"]] == ["kogut"]
+
+
+@pytest.mark.parametrize("stale_id", ["a-stale", "z-stale"])
+def test_classes_go_to_the_row_with_the_current_title(tmp_path, stale_id):
+    """Przy dwóch wpisach decydowała kolejność wierszy, więc aktualny tytuł
+    potrafił mieć pusty plan."""
+    rows = _teachers_db(tmp_path, [("dr hab. inż.", "Tomasz Kogut", 614)], [
+        ("m-current", "dr hab. inż.", "Tomasz Kogut", 614),
+        (stale_id, "dr inż.", "Tomasz Kogut", 614),
+    ])
+    assert len(rows["teachers"]) == 2
+    assert [link["teachers"] for link in rows["teachersclasses"]] == ["m-current"]
+
+
+def test_namesakes_with_different_titles_stay_separate(tmp_path):
+    rows = _teachers_db(tmp_path, [("mgr", "Jan Nowak", 1), ("dr", "Jan Nowak", 2)],
+                        [("nowak", "mgr", "Jan Nowak", 1)])
+    assert {r["title"] for r in rows["teachers"]} == {"mgr", "dr"}
+    assert len({link["teachers"] for link in rows["teachersclasses"]}) == 2
+
+
+@pytest.mark.parametrize("incoming, existing, expected", [
+    pytest.param(
+        [("mgr", "Alejandro Rogla Irun", 388)],
+        [("irun", "mgr Alejandro", "Rogla Irun", 388)],
+        {("irun", "mgr", "Alejandro Rogla Irun", 388)}, id="corrected name, same person id"),
+    pytest.param(
+        [("dr inż.", "Piotr Rychtowski", 740)],
+        [("old", "mgr inż.", "Piotr Rychtowski", 740), ("new", "dr inż.", "Piotr Rychtowski", None)],
+        {("old", "mgr inż.", "Piotr Rychtowski", 740), ("new", "dr inż.", "Piotr Rychtowski", 740)},
+        id="rename never collides with a row that has the title"),
+    pytest.param(
+        [("dr", "Jan Nowak", 2)], [("nowak", "mgr", "Jan Nowak", 1)],
+        {("nowak", "mgr", "Jan Nowak", 1), ("new-1", "dr", "Jan Nowak", 2)},
+        id="namesake with another person id is someone else"),
+    pytest.param(
+        [("mgr", "Anna Lis", 5)], [("nowak", "mgr", "Jan Nowak", 5)],
+        {("nowak", "mgr", "Jan Nowak", 5), ("new-1", "mgr", "Anna Lis", 5)},
+        id="reused person id does not take over the row"),
+    pytest.param(
+        [("dr", "Jan Nowak", 7)], [("nowak", "mgr", "Jan Nowak", None)],
+        {("nowak", "dr", "Jan Nowak", 7)}, id="row without person id matched by name"),
+    pytest.param(
+        [("dr", "Jan Nowak", None)], [("nowak", "mgr", "Jan Nowak", 7)],
+        {("nowak", "dr", "Jan Nowak", 7)}, id="missing link keeps the stored person id"),
+])
+def test_lecturer_matching(tmp_path, incoming, existing, expected):
+    rows = _teachers_db(tmp_path, incoming, existing)
+    assert {(r["id"], r["title"], r["fullName"], r["personId"]) for r in rows["teachers"]} == expected
+    assert len(rows["teachersclasses"]) == len(incoming)
+
+
+# --- Plan niepobrany ze strony uczelni nie traci zajęć ---
+
+_NAVIGATION = {"name": "Nawigacja", "language": "POL"}
+
+
+@pytest.mark.parametrize("failed, left", [
+    pytest.param([], ["past"], id="everything downloaded"),
+    pytest.param([{"flow_id": 465}], ["past", "navigation"], id="matched by flowId, name unknown"),
+    pytest.param(
+        [{"flow_id": 999, **_NAVIGATION, "academic_year": "2026/2027 zima", "program_type": "S", "degree_level": "inż."}],
+        ["past", "navigation"], id="matched by name"),
+    pytest.param([{"flow_id": 999}], ["past"], id="unknown plan keeps nothing"),
+])
+def test_failed_plan_keeps_its_upcoming_classes(tmp_path, failed, left):
+    path = tmp_path / "parser.json"
+    path.write_text(json.dumps({"failed_programs": failed}), encoding="utf-8")
+    db = json2db(input=str(path), refresh_upcoming=True)
+    program = {"academicYear": "2026/2027 zima", "programType": "S", "degreeLevel": "inż."}
+    db.admin_db = _FakeDb(
+        programs=[{"id": "n", **_NAVIGATION, **program, "flowId": 465},
+                  {"id": "l", "name": "Logistyka", "language": "POL", **program, "flowId": None}],
+        classes=[{"id": "past", "program": "l", "startTime": "2020-01-01T08:00:00"},
+                 {"id": "navigation", "program": "n", "startTime": "2999-01-01T08:00:00"},
+                 {"id": "logistics", "program": "l", "startTime": "2999-01-01T08:00:00"}],
+        teachersclasses=[{"id": c, "classes": c} for c in ("past", "navigation", "logistics")],
+    )
+    db.clear_upcoming_classes()
+    assert [r["id"] for r in db.admin_db.rows["classes"]] == left
+    assert [r["classes"] for r in db.admin_db.rows["teachersclasses"]] == left
+
+
+def test_full_clear_is_refused_when_a_plan_is_missing(tmp_path):
+    path = tmp_path / "parser.json"
+    path.write_text(json.dumps({"classes": [{}] * 100, "failed_programs": [{"flow_id": 1}]}), encoding="utf-8")
+    db = json2db(input=str(path), clear=True)
+    db.load_env = MagicMock(side_effect=AssertionError("must not touch the database"))
+    with pytest.raises(ValueError, match="1 plans"):
+        db.run()

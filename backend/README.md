@@ -36,15 +36,15 @@ Iterates over a range of IDs and checks which ones correspond to active schedule
 ### 2. `scrapper/`
 For each ID from the mapper, fetches the schedule over plain HTTP (DevExpress callback, no browser) and scrapes the timetable rows. ~2s per plan.
 
-**Output:** `output/scrapper.json` – a flat list of schedule rows with Polish field names (`Sala`, `Prowadzący`, `Przedmiot`, etc.)
+**Output:** `output/scrapper.json` – a flat list of schedule rows with Polish field names (`Sala`, `Prowadzący`, `Przedmiot`, etc.) plus `lecturers`: one `{person_id, name}` per person, read from the links in the lecturer cell. Columns are located by their header, so a changed table layout fails the plan instead of shifting data. A plan that still fails after retries is kept as `{flow_id, "Plan dla toku", failed: true}`.
 
 ### 3. `parser/`
 Normalises raw scrapper data – deduplicates entries, parses teachers, rooms and buildings, converts dates to UNIX timestamps, and builds cross-reference indices.
 
-**Output:** `output/parser.json` – structured JSON with keys `programs`, `classes`, `teachers`, `rooms`, `building`, `subjects`, `teachersclasses`
+**Output:** `output/parser.json` – structured JSON with keys `programs`, `classes`, `teachers`, `rooms`, `building`, `subjects`, `teachersclasses`, `failed_programs` (plans that could not be downloaded) and `warnings` (things that need a human look; also shown in the Discord summary)
 
 ### 4. `json2db/`
-Reads `parser.json` and upserts all entities into Supabase tables. Automated imports replace classes from today onward (Europe/Warsaw), retaining earlier classes, their teacher links, and lookup tables. Cancelled or moved upcoming classes disappear on the next successful refresh.
+Reads `parser.json` and upserts all entities into Supabase tables. Automated imports replace classes from today onward (Europe/Warsaw), retaining earlier classes, their teacher links, and lookup tables. Cancelled or moved upcoming classes disappear on the next successful refresh. Plans listed in `failed_programs` keep their current classes.
 
 ---
 

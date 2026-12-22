@@ -217,8 +217,9 @@ nowsze), a `json2db` wysyła go tylko, gdy jest — osobną paczką, bo bulk ups
 postgresta bierze sumę kluczy i brakujący zapisałby `NULL`. Aplikacja pyta o
 ścieżkę przy tapnięciu (`fetchActiveOfficialPlanPath`, 3 s, bez retry); brak id,
 błąd albo timeout = strona główna. **Wykładowca** dostaje swój plan
-(`/Plany/PlanyProwadzacych/{personId}`): wiersze zajęć niosą tylko nazwisko, więc
-`teachers."personId"` uzupełnia osobny moduł `lecturer_links` — przechodzi strony
+(`/Plany/PlanyProwadzacych/{personId}`): numer
+`teachers."personId"` przychodzi ze scrapera (link przy nazwisku), a wiersze, których
+w nim nie ma, uzupełnia osobny moduł `lecturer_links` — przechodzi strony
 prowadzących na stronie uczelni (id 1–1200, w 12.2026 zajęte 327–789) i dopasowuje
 nagłówek „Plan dla prowadzącego: <tytuł> <imię nazwisko>": najpierw dokładnie
 tytuł + nazwisko, potem samo nazwisko, gdy pasuje do jednej osoby (awans „mgr" →
@@ -514,7 +515,7 @@ cp .env.example .env        # uzupełnij klucze Supabase (jeśli plik istnieje)
 ```
 main.py
   └── Mapper      → odkrywa ID planów (output/mapper.json)
-  └── HttpScrapper → pobiera dane HTML przez POST, dokłada flow_id (output/scrapper.json)
+  └── HttpScrapper → pobiera dane HTML przez POST, dokłada flow_id i lecturers (output/scrapper.json)
   └── Parser      → normalizuje, deduplikuje, parsuje (output/parser.json)
   └── json2db     → upsertuje do Supabase
 ```
@@ -533,6 +534,37 @@ python -m mcp_server.server        # MCP server (stdio) do sterowania backendem 
 ```
 
 > **Sanity gates:** `json2db(clear=True)` sam sprawdza `MIN_CLASSES_TO_CLEAR` (100), więc ochrona obejmuje pełny pipeline, CLI, admina i MCP. `structure_updater` analogicznie wymaga co najmniej 2 wydziałów i 5 kierunków. `--force`/`force=True` omija bramkę wyłącznie do świadomego użycia po ręcznej weryfikacji artefaktu.
+
+> **Niepobrany plan ≠ odwołane zajęcia.** `--refresh-upcoming` kasuje wszystkie
+> nadchodzące zajęcia i wgrywa pobrane, więc plan, który po cichu wypadł, zostawiał
+> rocznik z pustym planem do następnej nocy. Mapper i scrapper ponawiają próby
+> (3 rundy co 10 s), a potem plan jedzie dalej jako porażka: `null` w `mapper.json` →
+> wiersz `failed` w `scrapper.json` → `failed_programs` w `parser.json` → json2db
+> zostawia jego zajęcia (po `flowId` albo nazwie) i zgłasza to na Discordzie. Nie
+> zamieniać błędu na pustą listę: „nie ma takiego planu" to tylko strona z
+> formularzem dat, ale bez nazwy toku. `--clear` odmawia, gdy czegoś brakuje. Gdy nie
+> odpowiada ponad połowa stron, mapper przerywa pipeline.
+
+> **Prowadzących czytamy z linków, nie z tekstu.** Uczelnia daje każdą osobę jako
+> osobny `<a href="/Plany/PlanyProwadzacych/{numer}">`; sam tekst komórki nie ma
+> separatora i zgadywanie granic po tytułach sklejało osoby („January Szafraniak
+> mgr … Tomasz Pluta", 12.2026). Scrapper zapisuje je w polu `lecturers`
+> (`person_id` + `name`), a kolumny tabeli znajduje **po nagłówku** — brak kolumny
+> to błąd planu, nie dane z sąsiedniej. `Parser.parseTeachers` (zgadywanie) zostaje
+> tylko dla osób bez linku i starego `scrapper.json`; takie wpisy i podejrzane
+> nazwiska trafiają do `warnings` w `parser.json`, a stamtąd do statystyk na
+> Discordzie. 12.2026: 27 760 wpisów z całego semestru, wszystkie z linkiem.
+
+> **Jeden wpis w `teachers` na osobę, z aktualnym stopniem.** Tabela nie jest
+> czyszczona przy `--refresh-upcoming`, a klucz to `(fullName, title)`, więc zmiana
+> stopnia dokładała drugi wpis i plan dzielił się między oba (12.2026: aktualny
+> tytuł trzech osób miał pusty plan). `load_teachers` rozpoznaje osobę po
+> `personId` i przepisuje stopień na istniejący wiersz — **id musi zostać**, bo
+> aplikacja trzyma je jako wybór wykładowcy. Historii stopni celowo nie ma:
+> uczelnia też pokazuje dzisiejszy stopień przy zajęciach sprzed awansu.
+> Kolejność dopasowania w `_match_teachers` (najpierw dokładnie to samo nazwisko
+> i tytuł) chroni przed kolizją klucza, która wywróciłaby zapis już **po**
+> wyczyszczeniu nadchodzących zajęć.
 
 **Testy:**
 ```bash

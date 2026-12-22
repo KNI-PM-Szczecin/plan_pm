@@ -79,7 +79,12 @@ class ScheduleData:
     # Nazwa toku → id planu na plany.am.szczecin.pl. Kilka id pod jedną nazwą
     # (4 z 374, 09.2026) — bierzemy najwyższe, czyli najnowszy plan.
     _program_flow_ids: dict = field(default_factory=dict, init=False, repr=False)
-    _teachers_set: set = field(default_factory=set, init=False, repr=False)
+    # Numer osoby na stronie uczelni i "tytuł nazwisko" → indeks w `teachers`.
+    _teacher_index: dict = field(default_factory=dict, init=False, repr=False)
+    # Plany, których scrapper nie pobrał — json2db zostawia im dotychczasowe zajęcia.
+    failed_programs: list = field(default_factory=list, init=False, repr=False)
+    # Rzeczy do sprawdzenia przez człowieka (bez powtórzeń, w kolejności).
+    warnings: dict = field(default_factory=dict, init=False, repr=False)
     _subjects_set: set = field(default_factory=set, init=False, repr=False)
     _rooms_set: set = field(default_factory=set, init=False, repr=False)
 
@@ -113,7 +118,10 @@ class Parser:
     def getTokAndPlan(self):
         print("Loading the JSON")
         for i in _with_progress(self.tok, "Wczytywanie toków..."):
-            self.breakDownTok(i)
+            if i.get("failed"):
+                self.failedPlan(i)
+            else:
+                self.breakDownTok(i)
 
         print("Cleaning up tok strings")
         self.sched.programs = [
@@ -122,16 +130,26 @@ class Parser:
         ]
     
         print("Normalizing classes")
-        self.sched.classes = self.normalizeClasses(self.sched.classes, self.sched.teachers, self.sched.rooms)
+        self.sched.classes = self.normalizeClasses(self.sched.classes, self.sched.rooms)
     
         print("Normalizing teachers")
         self.sched.teachers = self.breakDownTeachers(self.sched.teachers)
+        for teacher in self.sched.teachers:
+            if self.looksGlued(teacher["fullName"]):
+                self.warn(f"Dziwne nazwisko: {teacher['title']} | {teacher['fullName']}")
     
         print("Normalizing buildings and rooms")
         self.sched.rooms, self.sched.buildings = self.breakDownBuildings(self.sched.rooms)
 
 
 
+
+    def failedPlan(self, tok):
+        """Plan niepobrany mimo ponowień. Nazwy nie ma, gdy nie odpowiedział też mapper."""
+        name = tok["Plan dla toku"]
+        program = self.tokStringToDic(name) if name else {}
+        self.sched.failed_programs.append(program | {"flow_id": tok["flow_id"]})
+        self.warn(f"Plan niepobrany, zostają dotychczasowe zajęcia: {name or 'nieznany'} (nr {tok['flow_id']})")
 
     def programDic(self, tokString):
         """Tok jak w [tokStringToDic] + `flow_id`, jeśli scrapper go podał
@@ -210,11 +228,7 @@ class Parser:
         if tok["Plan dla toku"] not in self.sched._programs_set:
             self.sched.programs.append(tok["Plan dla toku"])
             self.sched._programs_set.add(tok["Plan dla toku"])
-        teachArray = self.parseTeachers(tok["Prowadzący"])
-        for x in teachArray:
-            if x and x not in self.sched._teachers_set:
-                self.sched.teachers.append(x)
-                self.sched._teachers_set.add(x)
+        tok["Prowadzący"] = self.teacherIndexes(tok)
         if tok["Sala"]:
             for s in self.parseRooms(tok["Sala"]):
                 if s not in self.sched.rooms:
@@ -238,6 +252,59 @@ class Parser:
             self.sched.classes.append(tok)
 
 
+    def warn(self, message):
+        if message not in self.sched.warnings:
+            self.sched.warnings[message] = True
+            print(f"⚠️  {message}")
+
+    def teacherIndexes(self, tok):
+        """Indeksy prowadzących danych zajęć w `sched.teachers`.
+
+        Scrapper podaje każdą osobę osobno, z numerem z linku. Zgadywanie granic
+        z tekstu (`parseTeachers`) zostaje dla wpisów bez linku i dla starego
+        scrapper.json, który nie ma jeszcze pola `lecturers`.
+        """
+        linked = tok.pop("lecturers", None)
+        if linked is None:
+            people = [(None, name) for name in self.parseTeachers(tok["Prowadzący"])]
+        else:
+            people = []
+            for lecturer in linked:
+                if lecturer["person_id"] is not None:
+                    people.append((lecturer["person_id"], lecturer["name"]))
+                    continue
+                self.warn(f"Prowadzący bez linku: {lecturer['name']!r} ({tok['Plan dla toku']})")
+                people += [(None, name) for name in self.parseTeachers(lecturer["name"])]
+        return list(dict.fromkeys(self.teacherIndex(*person) for person in people))
+
+    def teacherIndex(self, person_id, name):
+        """Indeks osoby, dopisanej przy pierwszym spotkaniu.
+
+        Ten sam numer to ta sama osoba, choćby stopień zmienił się w trakcie
+        scrape'u. Ten sam "tytuł nazwisko" pod dwoma numerami (4 osoby, 12.2026)
+        to też jeden wpis — z większym, nowszym numerem, jak w `lecturer_links`.
+        """
+        index = self.sched._teacher_index
+        i = index.get(person_id) if person_id is not None else None
+        if i is None:
+            i = index.get(name)
+        if i is None:
+            i = len(self.sched.teachers)
+            self.sched.teachers.append({"name": name, "person_id": person_id})
+        index.setdefault(name, i)
+        if person_id is not None:
+            index[person_id] = i
+            teacher = self.sched.teachers[i]
+            teacher["person_id"] = max(person_id, teacher["person_id"] or 0)
+        return i
+
+    @staticmethod
+    def looksGlued(full_name):
+        """Czy w nazwisku siedzi kawałek tytułu ("Jan Nowak mgr Anna Lis") albo
+        brakuje imienia. Nic nie poprawia — to sygnał dla człowieka."""
+        words = full_name.split()
+        return len(words) < 2 or any(w.islower() or w.endswith(".") for w in words)
+
     def parseTeachers(self, teacher):
         teacher = teacher.strip()
         if not teacher:
@@ -260,26 +327,13 @@ class Parser:
             before = teacher[:first_kpt].rstrip()
             kpt = teacher.find("kpt. ", first_kpt + 5) if before.endswith('.') else first_kpt
 
-        t = []
-
-        if prof != -1:
-            t += self.parseTeachers(teacher[prof:])
-            teacher = teacher[:prof]
-        elif dr != -1:
-            t += (self.parseTeachers(teacher[dr:]))
-            teacher = teacher[:dr]
-        elif mgr != -1:
-            t += (self.parseTeachers(teacher[mgr:]))
-            teacher = teacher[:mgr]
-        elif kpt != -1:
-            t += (self.parseTeachers(teacher[kpt:]))
-            teacher = teacher[:kpt]
-
-        remaining = teacher.strip()
-        if remaining:
-            t.append(remaining)
-
-        return t
+        cut = next((i for i in (prof, dr, mgr, kpt) if i != -1), -1)
+        if cut == -1:
+            return [teacher]
+        # Both sides may still hold several people: "mgr A mgr B dr C" is cut at
+        # "dr", so the left part needs splitting too — otherwise A ends up glued
+        # into B's title.
+        return self.parseTeachers(teacher[cut:]) + self.parseTeachers(teacher[:cut])
 
     @staticmethod
     def parseRooms(room):
@@ -307,27 +361,31 @@ class Parser:
         return start, end
 
 
-    def normalizeClasses(self, classes, teachers, rooms):
-        teacher_to_idx = {teacher: i for i, teacher in enumerate(teachers)}
+    def normalizeClasses(self, classes, rooms):
         room_to_idx = {room: i for i, room in enumerate(rooms)}
 
         def sala_idx(sala_str):
             parsed = self.parseRooms(sala_str)
             return room_to_idx.get(parsed[0]) if parsed else None
 
-        return [{k: v for k, v in c.items() if k not in {"Liczba godzin", "Forma zajęć", "Forma zaliczenia"}} | {"Prowadzący": [teacher_to_idx[x] for x in self.parseTeachers(c["Prowadzący"])], "Sala": sala_idx(c["Sala"])} for c in _with_progress(classes, "Normalizacja zajęć...")]
+        return [{k: v for k, v in c.items() if k not in {"Liczba godzin", "Forma zajęć", "Forma zaliczenia"}} | {"Sala": sala_idx(c["Sala"])} for c in _with_progress(classes, "Normalizacja zajęć...")]
     
 
     @staticmethod
     def breakDownTeachers(teachers):
         result = []
         for teacher in _with_progress(teachers, "Przetwarzanie prowadzących..."):
-            parts = teacher.split()
-            if not parts:
-                continue
+            parts = teacher["name"].split()
+            # Title words are lowercase or abbreviated ("mgr", "inż.", "st.of.");
+            # the name starts at the first other word and may have more than two
+            # ("Alejandro Rogla Irun"). The last two words are always the name.
+            split = 0
+            while split < len(parts) - 2 and (parts[split][0].islower() or parts[split].endswith(".")):
+                split += 1
             result.append({
-                "title": " ".join(parts[:-2]),
-                "fullName": " ".join(parts[-2:]),
+                "title": " ".join(parts[:split]),
+                "fullName": " ".join(parts[split:]),
+                "person_id": teacher["person_id"],
             })
         return result
 
@@ -393,6 +451,8 @@ class Parser:
                 "teachersclasses": teachersclasses,
                 "subjects": self.sched.subjects,
                 "rooms": self.sched.rooms,
-                "building": self.sched.buildings
+                "building": self.sched.buildings,
+                "failed_programs": self.sched.failed_programs,
+                "warnings": list(self.sched.warnings),
             }, indent=4, ensure_ascii=False).replace("    ", "\t"))
             print(f'Dane zostały zapisane pomyślnie do {path.abspath(self.outputFile)}')

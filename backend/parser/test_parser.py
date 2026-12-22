@@ -143,6 +143,37 @@ def test_parseTeachers_kpt_both_standalone():
     assert any("Anna Nowak" in r for r in result)
 
 
+def test_parseTeachers_splits_the_part_before_dr_too():
+    """Real entry (internship meeting, 12.11.2026): cutting at "dr" left the two
+    people before it glued, and the app listed "mgr inż. kpt. ż. w. January
+    Szafraniak mgr inż. kpt. ż. w." as Tomasz Pluta's title."""
+    p = Parser.__new__(Parser)
+    result = p.parseTeachers(
+        "mgr inż. kpt. ż. w. January Szafraniak mgr inż. kpt. ż. w. Tomasz Pluta "
+        "dr inż. kpt.ż.w. Remigiusz Dzikowski dr inż. kpt.ż.w. Mirosław Wielgosz "
+        "mgr inż. kpt. ż. w. Barbara Kwiecińska"
+    )
+    assert sorted(result) == sorted([
+        "mgr inż. kpt. ż. w. January Szafraniak",
+        "mgr inż. kpt. ż. w. Tomasz Pluta",
+        "dr inż. kpt.ż.w. Remigiusz Dzikowski",
+        "dr inż. kpt.ż.w. Mirosław Wielgosz",
+        "mgr inż. kpt. ż. w. Barbara Kwiecińska",
+    ])
+
+
+@pytest.mark.parametrize("raw, title, full_name", [
+    ("mgr inż. kpt. ż. w. Tomasz Pluta", "mgr inż. kpt. ż. w.", "Tomasz Pluta"),
+    ("dr inż. st.of. Wiesław Juszkiewicz", "dr inż. st.of.", "Wiesław Juszkiewicz"),
+    ("mgr Alejandro Rogla Irun", "mgr", "Alejandro Rogla Irun"),
+    ("Jan Kowalski", "", "Jan Kowalski"),
+])
+def test_breakDownTeachers_separates_title_from_name(raw, title, full_name):
+    assert Parser.breakDownTeachers([{"name": raw, "person_id": 1}]) == [
+        {"title": title, "fullName": full_name, "person_id": 1}
+    ]
+
+
 # --- Testy dla tokStringToDic ---
 
 def test_tokStringToDic_standard():
@@ -381,3 +412,81 @@ def test_same_plan_name_under_two_ids_keeps_the_newest(tmp_path):
 def test_old_scrapper_output_without_flow_id_still_parses(tmp_path):
     out = _parse(tmp_path, [_row("Informatyka S inż. 3.50 2024/2025 zima")])
     assert "flow_id" not in out["programs"][0]
+
+
+# --- Prowadzący z linków (pole `lecturers` ze scrappera) ---
+
+PLAN = "Transport Morski S inż. 4.00 2024/2025 zima"
+
+
+def _lecturers_row(*lecturers, subject="Matematyka"):
+    row = _row(PLAN, subject=subject)
+    row["Prowadzący"] = " ".join(name for _, name in lecturers)
+    row["lecturers"] = [{"person_id": p, "name": n} for p, n in lecturers]
+    return row
+
+
+def _people(out):
+    return [(t["title"], t["fullName"], t["person_id"]) for t in out["teachers"]]
+
+
+def test_linked_lecturers_are_never_split_or_glued(tmp_path):
+    """Granice osób daje strona uczelni; nic nie zgaduje po tytułach — nawet gdy
+    ktoś ma tytuł, którego parser nie zna."""
+    out = _parse(tmp_path, [_lecturers_row(
+        (411, "mgr inż. kpt. ż. w. January Szafraniak"),
+        (407, "mgr inż. kpt. ż. w. Tomasz Pluta"),
+        (900, "lek. med. Anna Lis"),
+    )])
+    assert _people(out) == [
+        ("mgr inż. kpt. ż. w.", "January Szafraniak", 411),
+        ("mgr inż. kpt. ż. w.", "Tomasz Pluta", 407),
+        ("lek. med.", "Anna Lis", 900),
+    ]
+    assert out["teachersclasses"] == [{"class": 0, "teachers": [0, 1, 2]}]
+    assert out["warnings"] == []
+
+
+def test_one_person_id_is_one_person_and_one_name_too(tmp_path):
+    out = _parse(tmp_path, [
+        _lecturers_row((614, "dr inż. Tomasz Kogut"), (377, "dr hab. Janusz Chrzanowski")),
+        # Tytuł zmieniony w trakcie scrape'u, a druga osoba ma na stronie dwa numery.
+        _lecturers_row((614, "dr hab. inż. Tomasz Kogut"), (672, "dr hab. Janusz Chrzanowski"), subject="Fizyka"),
+    ])
+    assert _people(out) == [("dr inż.", "Tomasz Kogut", 614), ("dr hab.", "Janusz Chrzanowski", 672)]
+    assert [tc["teachers"] for tc in out["teachersclasses"]] == [[0, 1], [0, 1]]
+
+
+def test_lecturers_without_a_link_are_split_from_text_and_reported(tmp_path):
+    out = _parse(tmp_path, [_lecturers_row((1, "dr Jan Nowak"), (None, "mgr Anna Lis mgr Ewa Kot"))])
+    assert sorted(_people(out), key=lambda t: t[1]) == [
+        ("mgr", "Anna Lis", None), ("mgr", "Ewa Kot", None), ("dr", "Jan Nowak", 1),
+    ]
+    assert len(out["warnings"]) == 1 and "mgr Anna Lis mgr Ewa Kot" in out["warnings"][0]
+
+
+@pytest.mark.parametrize("name", ["mgr Jan Nowak mgr Anna Lis", "mgr Nowak"])
+def test_suspicious_name_is_reported(tmp_path, name):
+    out = _parse(tmp_path, [_lecturers_row((1, name))])
+    assert len(out["warnings"]) == 1
+
+
+def test_old_scrapper_output_without_lecturers_still_parses(tmp_path):
+    out = _parse(tmp_path, [_row(PLAN)])
+    assert _people(out) == [("dr inż.", "Jan Kowalski", None)]
+    assert out["warnings"] == []
+
+
+def test_failed_plan_is_passed_on_and_reported(tmp_path):
+    out = _parse(tmp_path, [
+        _row("Informatyka S inż. 3.50 2024/2025 zima", 478),
+        {"flow_id": 449, "Plan dla toku": PLAN, "failed": True},
+        {"flow_id": 500, "Plan dla toku": None, "failed": True},
+    ])
+    assert [p["name"] for p in out["programs"]] == ["Informatyka"]
+    assert out["failed_programs"] == [
+        {"name": "Transport Morski", "program_type": "S", "degree_level": "inż.", "language": "POL",
+         "academic_year": "2024/2025 zima", "course_length": "4.00", "flow_id": 449},
+        {"flow_id": 500},
+    ]
+    assert len(out["warnings"]) == 2 and "449" in out["warnings"][0]
