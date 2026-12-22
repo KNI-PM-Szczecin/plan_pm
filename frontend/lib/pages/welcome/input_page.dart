@@ -12,6 +12,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:plan_pm/global/models/plan_template.dart';
+import 'package:plan_pm/global/utils/plan_template_flow.dart';
 import 'package:plan_pm/global/theme/colors.dart';
 import 'package:plan_pm/global/theme/typography.dart';
 import 'package:plan_pm/global/utils/logger.dart';
@@ -43,9 +45,24 @@ const List<String> kProgramTypeCodes = ["S", "N"];
 const int kMaxYear = 4;
 
 class InputPage extends StatefulWidget {
-  const InputPage({super.key, this.isRoleSwitch = false});
+  const InputPage({
+    super.key,
+    this.isRoleSwitch = false,
+    this.target = const ActivePlanTarget(),
+  });
 
   final bool isRoleSwitch;
+
+  /// Dokąd trafia wynik — ustawienia planu albo szablon ([TemplateTarget]
+  /// nie zapisuje niczego do ustawień, a przy edycji wypełnia pola danymi
+  /// szablonu).
+  final PlanFlowTarget target;
+
+  /// Plan studenta edytowanego szablonu.
+  StudentPlan? get _editedPlan => switch (target) {
+    TemplateTarget(:final editing?) => editing.student,
+    _ => null,
+  };
 
   @override
   State<InputPage> createState() => _InputPageState();
@@ -72,14 +89,44 @@ class _InputPageState extends State<InputPage> {
   @override
   void initState() {
     super.initState();
-    _futureAvailability = _backendService.fetchProgramAvailability();
+    _futureAvailability = _loadAvailability();
   }
 
   void _retry() {
     HapticFeedback.lightImpact();
     setState(() {
-      _futureAvailability = _backendService.fetchProgramAvailability();
+      _futureAvailability = _loadAvailability();
     });
+  }
+
+  Future<ProgramAvailability> _loadAvailability() async {
+    final availability = await _backendService.fetchProgramAvailability();
+    _prefill(availability);
+    return availability;
+  }
+
+  /// Edycja szablonu: pola startują z danymi szablonu (jeśli jego plan wciąż
+  /// jest w strukturze uczelni). Wybór już zmieniony przez usera zostaje.
+  void _prefill(ProgramAvailability availability) {
+    final plan = widget._editedPlan;
+    if (plan == null || selectedFaculty.isNotEmpty) return;
+    final option = availability.options
+        .where(
+          (o) =>
+              o.faculty == plan.faculty &&
+              o.programName == plan.programName &&
+              o.year == plan.year &&
+              o.programType == plan.studyMode.programType &&
+              o.degreeLevel == plan.degreeLevel,
+        )
+        .firstOrNull;
+    if (option == null) return;
+    selectedFaculty = option.faculty;
+    selectedDegreeCourse = option.degreeCourse;
+    selectedSpecialisationKey = option.specialisationKey;
+    selectedYear = option.year;
+    selectedDegreeLevel = option.degreeLevel;
+    selectedProgramType = option.programType;
   }
 
   ProgramOption? _resolved(ProgramAvailability availability) {
@@ -223,7 +270,44 @@ class _InputPageState extends State<InputPage> {
     return option.language == null ? base : "$base (${option.language})";
   }
 
+  /// Szablon: dane trafiają tylko na ekran grup, ustawień planu nie ruszamy.
+  /// Grupy szablonu zostają, jeśli plan się nie zmienił.
+  void _submitTemplate(TemplateTarget target, ProgramOption option) {
+    HapticFeedback.lightImpact();
+    final edited = widget._editedPlan;
+    final plan = StudentPlan(
+      course: edited?.course,
+      faculty: option.faculty,
+      degreeCourse: option.specialisation == null
+          ? option.programName
+          : option.degreeCourse,
+      specialisation: option.specialisation == null
+          ? null
+          : option.programName,
+      year: option.year,
+      studyMode: StudyModeExtension.fromProgramType(option.programType),
+      degreeLevel: option.degreeLevel,
+    );
+    final sameProgram =
+        edited != null &&
+        edited.programName == plan.programName &&
+        edited.year == plan.year &&
+        edited.studyMode == plan.studyMode &&
+        edited.degreeLevel == plan.degreeLevel;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => GroupSelectionPage(
+          target: target,
+          plan: plan.withGroups(sameProgram ? edited.groups : const []),
+        ),
+      ),
+    );
+  }
+
   Future<void> _submit(ProgramOption option) async {
+    final target = widget.target;
+    if (target is TemplateTarget) return _submitTemplate(target, option);
     setState(() => _isSubmitting = true);
     try {
       HapticFeedback.lightImpact();
@@ -305,7 +389,7 @@ class _InputPageState extends State<InputPage> {
   /// i tylko czyści cache. Błąd sieci nie blokuje wejścia — pull-to-refresh
   /// dociągnie dane.
   Future<void> _skip() async {
-    if (widget.isRoleSwitch) {
+    if (widget.isRoleSwitch || widget.target is TemplateTarget) {
       Navigator.pop(context);
       return;
     }

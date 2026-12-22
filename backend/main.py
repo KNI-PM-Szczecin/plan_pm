@@ -10,6 +10,7 @@ from scrapper import HttpScrapper
 from parser import Parser
 from json2db import json2db
 from structure_check.structure_check import check_from_env as structure_check
+from lecturer_links.lecturer_links import run as lecturer_links
 from notifier import caller_handles_notification, notify_discord, pipeline_stats_text
 
 parser = argparse.ArgumentParser(description="PlanPM pipeline")
@@ -54,5 +55,12 @@ if ok:
         structure_check()
     except Exception as exc:  # noqa: BLE001 — guardrail must not break the run
         print(f"Structure check pominięty: {exc}")
+
+    # Lecturer page ids for the app's "official schedule" link. Optional: a
+    # lecturer without one is simply linked to the home page.
+    try:
+        lecturer_links()
+    except Exception as exc:  # noqa: BLE001
+        print(f"Linki do planów prowadzących pominięte: {exc}")
 
 print(f"✅ PlanPM gotowy ({time.time() - start_time:.2f} s)")

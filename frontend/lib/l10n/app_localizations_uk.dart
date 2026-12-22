@@ -81,7 +81,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get todayDataNaN => 'Немає занять на сьогодні';
 
   @override
-  String lectureLength(num lecturesLength) {
+  String lectureLength(int lecturesLength) {
     String _temp0 = intl.Intl.pluralLogic(
       lecturesLength,
       locale: localeName,
@@ -157,7 +157,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get studyModeLabel => 'Форма навчання';
 
   @override
-  String get groupTypeAuditorium => 'Аудиторія';
+  String get groupTypeAuditorium => 'Лекції';
 
   @override
   String get groupTypeClasses => 'Практичні заняття';
@@ -204,7 +204,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get debugHeader => 'Налагодження';
 
   @override
-  String get professorLabel => 'Професор';
+  String get professorLabel => 'Викладач';
 
   @override
   String get groupLabel => 'Група';
@@ -216,10 +216,10 @@ class AppLocalizationsUk extends AppLocalizations {
   String get additionalInformation => 'Додаткова інформація';
 
   @override
-  String get notesLabel => 'Нотатки';
+  String get remarksLabel => 'Примітки';
 
   @override
-  String get emptyNotesLabel => 'Пусто';
+  String get remarksEmpty => 'Немає';
 
   @override
   String get rectorHoursBadge => 'Ректорські години';
@@ -254,7 +254,7 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
-  String get professorNaN => 'Немає професора';
+  String get professorNaN => 'Немає викладача';
 
   @override
   String get roomNaN => 'Немає аудиторії';
@@ -291,6 +291,9 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get virtualUniversityPageTitle => 'Віртуальний університет';
+
+  @override
+  String get academicYearPageTitle => 'Академічний календар';
 
   @override
   String get degreeLevelLabel => 'Ступінь навчання';
@@ -369,7 +372,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get languageUkrainian => 'Українська';
 
   @override
-  String get languageHint => 'Оберіть мову програми';
+  String get languageHint => 'Оберіть мову застосунку';
 
   @override
   String get activeLanguageLabel => 'Активна мова: ';
@@ -393,7 +396,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get eventStyleMonochrome => 'Монохромний';
 
   @override
-  String get aboutApp => 'Про додаток';
+  String get aboutApp => 'Про застосунок';
 
   @override
   String get version => 'Версія';
@@ -406,7 +409,7 @@ class AppLocalizationsUk extends AppLocalizations {
       'Науковий гурток інформатики\nМорського університету в Щецині';
 
   @override
-  String get openSourceInfo => 'Цей додаток має відкритий вихідний код';
+  String get openSourceInfo => 'Цей застосунок має відкритий вихідний код';
 
   @override
   String get openSourceHeader => 'Відкритий код';
@@ -419,7 +422,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get themeHeader => 'Тема';
 
   @override
-  String get githubRepo => 'Відкрити репозиторій на Github';
+  String get githubRepo => 'Відкрити репозиторій на GitHub';
 
   @override
   String get couldNotOpenRepo => 'Не вдалося відкрити репозиторій';
@@ -459,7 +462,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String durationHoursMinutes(int hours, int minutes) {
-    return '$hoursг $minutesхв';
+    return '$hours год $minutes хв';
   }
 
   @override
@@ -494,7 +497,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get lecturerSelectionSubtitle =>
-      'Введіть ім\'я, прізвище або назву предмету';
+      'Введіть ім\'я, прізвище або назву предмета';
 
   @override
   String get lecturerSearchNoResults => 'Немає результатів';
@@ -564,7 +567,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get gdprCard3Body =>
-      'Користуючись додатком, ви підтверджуєте, що розумієте мету відображення цих даних та надаєте на це згоду.';
+      'Користуючись застосунком, ви підтверджуєте, що розумієте мету відображення цих даних та надаєте на це згоду.';
 
   @override
   String get gdprRevoke =>
@@ -616,4 +619,168 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get couldNotOpenLink => 'Не вдалося відкрити посилання';
+
+  @override
+  String get remarkIconLabel => 'Примітка до заняття';
+
+  @override
+  String groupWithTypeLabel(String type) {
+    return 'Група · $type';
+  }
+
+  @override
+  String get classTypeAuditorium => 'Лекція';
+
+  @override
+  String get classTypeClasses => 'Практичне заняття';
+
+  @override
+  String get classTypeLabs => 'Лабораторна робота';
+
+  @override
+  String get classTypeProject => 'Проєкт';
+
+  @override
+  String get classTypeSimulator => 'Симулятор';
+
+  @override
+  String get classTypeOther => 'Інше заняття';
+
+  @override
+  String get cancelAction => 'Скасувати';
+
+  @override
+  String get deleteAction => 'Видалити';
+
+  @override
+  String get noteMyNote => 'Моя нотатка';
+
+  @override
+  String get noteAdd => 'Додати нотатку';
+
+  @override
+  String get noteEditorTitle => 'Нотатка';
+
+  @override
+  String get noteEditorHint =>
+      'Наприклад, дата колоквіуму, що принести, аудиторія для консультацій';
+
+  @override
+  String get noteEditorFieldLabel => 'Текст нотатки';
+
+  @override
+  String noteEditorCounter(int count, int max) {
+    return '$count / $max';
+  }
+
+  @override
+  String get noteDelete => 'Видалити нотатку';
+
+  @override
+  String get noteDeleteTitle => 'Видалити нотатку?';
+
+  @override
+  String noteDeleteMessage(String subject, String type) {
+    return 'Нотатку до предмета $subject ($type) буде видалено. Цю дію не можна скасувати.';
+  }
+
+  @override
+  String get noteScopeOneOff => 'Лише це заняття';
+
+  @override
+  String get noteScopeAll => 'Усі заняття';
+
+  @override
+  String noteScopeOneOffHint(String date) {
+    return 'Показуватиметься лише на занятті: $date.';
+  }
+
+  @override
+  String noteScopeAllHint(String type) {
+    return 'Показуватиметься на кожному занятті з цього предмета ($type).';
+  }
+
+  @override
+  String get noteScopeOneOffOverrides =>
+      'На цьому занятті замінить нотатку до всіх занять.';
+
+  @override
+  String get noteScopeAllReplaces => 'Замінить поточну нотатку до всіх занять.';
+
+  @override
+  String get noteOneOffTitle => 'Нотатка до цього заняття';
+
+  @override
+  String noteDeleteOneOffMessage(String subject, String type, String date) {
+    return 'Нотатку до заняття $subject ($type), $date, буде видалено. Цю дію не можна скасувати.';
+  }
+
+  @override
+  String get noteDiscardTitle => 'Відхилити зміни?';
+
+  @override
+  String get noteDiscardMessage =>
+      'У цій нотатці є незбережені зміни. Якщо закрити вікно, вони зникнуть.';
+
+  @override
+  String get noteDiscardConfirm => 'Відхилити зміни';
+
+  @override
+  String get noteKeepEditing => 'Редагувати далі';
+
+  @override
+  String get myNotesTitle => 'Мої нотатки';
+
+  @override
+  String get myNotesInPlan => 'У розкладі';
+
+  @override
+  String get myNotesOutsidePlan => 'Поза розкладом';
+
+  @override
+  String get myNotesFooter =>
+      'Нотатки зберігаються лише на цьому телефоні. Після видалення застосунку вони зникнуть.';
+
+  @override
+  String get myNotesEmpty => 'У вас ще немає нотаток';
+
+  @override
+  String get templatesButton => 'Шаблони';
+
+  @override
+  String get templatesTitle => 'Шаблони розкладу';
+
+  @override
+  String get templatesIntro => 'Перемикайтеся між збереженими розкладами';
+
+  @override
+  String get templateRoleStudent => 'Студент';
+
+  @override
+  String get templateRoleLecturer => 'Викладач';
+
+  @override
+  String templateStudentName(String course, int year) {
+    return '$course · $year курс';
+  }
+
+  @override
+  String get templateActive => 'Активний';
+
+  @override
+  String get templateConfirm => 'Підтвердити';
+
+  @override
+  String get templateAdd => 'Додати шаблон';
+
+  @override
+  String get templateDelete => 'Видалити шаблон';
+
+  @override
+  String get templateDeleteTitle => 'Видалити шаблон?';
+
+  @override
+  String templateDeleteMessage(String name) {
+    return '«$name» зникне зі списку. Ви завжди можете додати цей розклад знову.';
+  }
 }

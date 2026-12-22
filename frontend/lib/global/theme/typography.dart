@@ -96,5 +96,11 @@ class AppTextStyle {
     AppTextWeight.semibold,
   );
   static final TextStyle caption1 = _role(12, 16, 0, AppTextWeight.regular);
+  static final TextStyle caption1Emphasized = _role(
+    12,
+    16,
+    0,
+    AppTextWeight.semibold,
+  );
   static final TextStyle caption2 = _role(11, 13, 0.06, AppTextWeight.regular);
 }

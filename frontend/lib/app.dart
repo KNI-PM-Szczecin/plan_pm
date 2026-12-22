@@ -126,9 +126,16 @@ class _AppState extends State<App> {
                         SystemChrome.setSystemUIOverlayStyle(
                           _overlayStyleForBrightness(brightness),
                         );
-                        return KeyedSubtree(
-                          key: ValueKey(brightness),
-                          child: AppRebuilder(child: child!),
+                        // Tekst systemu rośnie najwyżej do 200% — tyle daje
+                        // Android i na tym układ jest sprawdzony. Rozmiary
+                        // dostępności iOS idą do ~310%, przy których rozpada
+                        // się wybór dnia („Mo n") i nagłówek listy zajęć.
+                        return MediaQuery.withClampedTextScaling(
+                          maxScaleFactor: 2.0,
+                          child: KeyedSubtree(
+                            key: ValueKey(brightness),
+                            child: AppRebuilder(child: child!),
+                          ),
                         );
                       },
                     );

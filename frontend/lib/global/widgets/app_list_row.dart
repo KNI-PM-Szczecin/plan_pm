@@ -36,6 +36,7 @@ class AppListRow extends StatelessWidget {
     required this.title,
     this.label,
     this.subtitle,
+    this.subtitleMaxLines,
     this.value,
     this.leading,
     this.trailing,
@@ -54,6 +55,10 @@ class AppListRow extends StatelessWidget {
 
   /// Opis POD tytułem; może mieć wiele linii.
   final String? subtitle;
+
+  /// Limit linii opisu z wielokropkiem (np. 2 dla treści notatki);
+  /// `null` = bez limitu.
+  final int? subtitleMaxLines;
 
   /// Wartość po prawej, w kolorze drugorzędnym (np. „Jasny", „2. rok").
   final String? value;
@@ -123,6 +128,8 @@ class AppListRow extends StatelessWidget {
         if (subtitle != null)
           Text(
             subtitle!,
+            maxLines: subtitleMaxLines,
+            overflow: subtitleMaxLines == null ? null : TextOverflow.ellipsis,
             style: AppTextStyle.subheadline.copyWith(
               color: AppColor.labelSecondary,
             ),

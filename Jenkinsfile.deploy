@@ -17,9 +17,9 @@
 //
 //   * Flutter — pinned to FLUTTER_VERSION below and provisioned by this job
 //     into a per-version directory. Nothing else on the machine can move it.
-//   * fastlane — pinned in frontend/{ios,android}/Gemfile. 2.237.0 is the
-//     version the last green deploy used, and the iOS Fastfile is written for
-//     it: from 2.237 gym injects -authenticationKey* into `-exportArchive`
+//   * fastlane — pinned in frontend/{ios,android}/Gemfile (2.240.1, moved
+//     from 2.237.0 for the rubyzip/addressable advisories). The iOS Fastfile
+//     is written for gym >= 2.237: from 2.237 gym injects -authenticationKey* into `-exportArchive`
 //     itself, so the Fastfile must NOT pass them through `export_xcargs`.
 //     Going back below 2.237 means restoring `export_xcargs` in the same
 //     commit, or the export stops being authorised and signing fails.

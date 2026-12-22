@@ -91,6 +91,28 @@ GroupKind classifyGroup(String group) {
   };
 }
 
+/// Typ zajęć grupy na karcie zajęć i w notatkach — jak [classifyGroup], ale
+/// grupa obieralna ma typ wyczytany z litery po numerze puli (P0**A**04 to
+/// audytorium, P0**L**06 laboratorium). Nigdy nie zwraca [GroupKind.elective].
+/// Scalone grupy wykładowcy ("L01,L02") mają jeden typ — liczy się pierwsza.
+GroupKind classTypeOf(String group) {
+  final code = _codeForClassification(groupCodeOf(group.split(",").first));
+  // Typ zależy tylko od kodu, nie od puli: grupa z puli WIET o zwykłym
+  // kodzie (L01) to nadal laboratorium. Kod obieralnego niesie typ w literze
+  // po numerze puli (P0L06), zwykły — w literach na początku (L01).
+  final letters = _electiveCode.hasMatch(code)
+      ? RegExp(r'^P\d+([A-Za-z]+)').firstMatch(code)!.group(1)!
+      : RegExp(r'^[A-Za-z]+').firstMatch(code)?.group(0) ?? "";
+  return switch (letters.toUpperCase()) {
+    "A" => GroupKind.auditorium,
+    "C" => GroupKind.classes,
+    "L" => GroupKind.labs,
+    "P" => GroupKind.project,
+    "SYM" => GroupKind.simulator,
+    _ => GroupKind.other,
+  };
+}
+
 // Kolejność sekcji na ekranie. Obieralne na końcu, bo są opcjonalne i najdłuższe.
 const List<GroupKind> _order = [
   GroupKind.auditorium,

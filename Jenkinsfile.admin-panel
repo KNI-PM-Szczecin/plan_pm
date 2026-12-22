@@ -185,7 +185,27 @@ PLISTEOF
                     # bootout returns non-zero when the service is not loaded yet,
                     # which is the normal first-run case.
                     launchctl bootout "$DOMAIN/$SERVICE_LABEL" 2>/dev/null || true
-                    launchctl bootstrap "$DOMAIN" "$PLIST"
+
+                    # bootout can return before launchd has actually removed the
+                    # service; bootstrapping too early fails with
+                    # "Bootstrap failed: 5: Input/output error" and leaves the panel
+                    # unloaded. Wait for the service to disappear first.
+                    for i in $(seq 1 30); do
+                        launchctl print "$DOMAIN/$SERVICE_LABEL" >/dev/null 2>&1 || break
+                        sleep 1
+                    done
+
+                    for attempt in 1 2 3 4 5; do
+                        if launchctl bootstrap "$DOMAIN" "$PLIST"; then
+                            break
+                        fi
+                        if [ "$attempt" -eq 5 ]; then
+                            echo "launchctl bootstrap failed 5 times" >&2
+                            exit 1
+                        fi
+                        echo "bootstrap attempt $attempt failed, retrying in 3 s"
+                        sleep 3
+                    done
                     launchctl enable "$DOMAIN/$SERVICE_LABEL"
                     launchctl kickstart -k "$DOMAIN/$SERVICE_LABEL"
                 '''

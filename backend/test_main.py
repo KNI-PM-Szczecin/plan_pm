@@ -37,6 +37,7 @@ def _run_main(failing_stage=None, caller_handles=False):
          patch("parser.Parser", _stage("parser")), \
          patch("json2db.json2db", _stage("json2db")), \
          patch("structure_check.structure_check.check_from_env", structure), \
+         patch("lecturer_links.lecturer_links.run", MagicMock(name="lecturer_links")), \
          patch("notifier.notify_discord", notify), \
          patch("notifier.pipeline_stats_text", MagicMock(return_value="")), \
          patch("notifier.caller_handles_notification",

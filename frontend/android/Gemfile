@@ -2,12 +2,14 @@ source "https://rubygems.org"
 
 # Pinned on purpose. Unpinned, CI resolves the newest gem on every run, and that
 # is how gym 2.237 silently changed which command receives the App Store Connect
-# auth flags and broke the deploy mid-release. 2.237.0 is the version the last
-# green deploy used and the one ios/fastlane/Fastfile is written against: it
-# injects -authenticationKey* into -exportArchive itself, so the Fastfile passes
-# them only through `xcargs`. Dropping below 2.237 means restoring
-# `export_xcargs: signing_xcargs` there in the same commit.
-gem "fastlane", "2.237.0"
+# auth flags and broke the deploy mid-release. ios/fastlane/Fastfile is written
+# for gym >= 2.237: it injects -authenticationKey* into -exportArchive itself,
+# so the Fastfile passes them only through `xcargs`. Dropping below 2.237 means
+# restoring `export_xcargs: signing_xcargs` there in the same commit.
+# 2.240.1 (from 2.237.0, 12.2026) is the first release that allows rubyzip >= 3.4
+# (path traversal, GHSA-47m2-wp7j-p9vc) and that works on Ruby 4 (cgi gem);
+# 2.238-2.240.1 only add options to the actions the Fastfiles call.
+gem "fastlane", "2.240.1"
 
 group :test do
   gem "minitest", "6.0.0"

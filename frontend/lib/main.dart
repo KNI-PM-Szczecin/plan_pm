@@ -45,5 +45,8 @@ Future<void> main() async {
 
   await SevenDayModeNotifier.init();
 
+  await lectureNotesNotifier.loadFromPrefs();
+  await planTemplatesNotifier.loadFromPrefs();
+
   runApp(const App());
 }
